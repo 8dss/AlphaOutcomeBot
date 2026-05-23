@@ -1,0 +1,45 @@
+﻿using AlphaOutcomeBot.Core.Entities;
+using AlphaOutcomeBot.Core.Interfaces.Repositories;
+using AlphaOutcomeBot.Infrastructure.Data;
+using AlphaOutcomeBot.Shared.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace AlphaOutcomeBot.Infrastructure.Repositories;
+
+public class MarketRepository : IMarketRepository
+{
+    private readonly AppDbContext _context;
+
+    public MarketRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<Market?> GetByIdAsync(Guid id)
+        => await _context.Markets
+            .Include(m => m.Outcomes)
+            .FirstOrDefaultAsync(m => m.Id == id);
+
+    public async Task<List<Market>> GetAllAsync(MarketStatus? status = null)
+    {
+        var query = _context.Markets.Include(m => m.Outcomes).AsQueryable();
+
+        if (status.HasValue)
+            query = query.Where(m => m.Status == status.Value);
+
+        return await query.OrderByDescending(m => m.CreatedAt).ToListAsync();
+    }
+
+    public async Task<Market> CreateAsync(Market market)
+    {
+        _context.Markets.Add(market);
+        await _context.SaveChangesAsync();
+        return market;
+    }
+
+    public async Task UpdateAsync(Market market)
+    {
+        _context.Markets.Update(market);
+        await _context.SaveChangesAsync();
+    }
+}

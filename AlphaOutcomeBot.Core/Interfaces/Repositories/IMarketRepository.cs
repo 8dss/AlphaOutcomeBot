@@ -1,0 +1,12 @@
+﻿using AlphaOutcomeBot.Core.Entities;
+using AlphaOutcomeBot.Shared.Enums;
+
+namespace AlphaOutcomeBot.Core.Interfaces.Repositories;
+
+public interface IMarketRepository
+{
+    Task<Market?> GetByIdAsync(Guid id);
+    Task<List<Market>> GetAllAsync(MarketStatus? status = null);
+    Task<Market> CreateAsync(Market market);
+    Task UpdateAsync(Market market);
+}

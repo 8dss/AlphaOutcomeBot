@@ -1,0 +1,55 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36717.8 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlphaOutcomeBot", "AlphaOutcomeBot\AlphaOutcomeBot.csproj", "{5CC02EEB-FF92-43FE-8911-5DD0DD5450FD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlphaOutcomeBot.API", "AlphaOutcomeBot.API\AlphaOutcomeBot.API.csproj", "{46A481C1-084C-4B42-97AC-11F51C0E5653}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlphaOutcomeBot.Bot", "AlphaOutcomeBot.Bot\AlphaOutcomeBot.Bot.csproj", "{A3756966-493F-47DF-A627-29036C0B69C3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlphaOutcomeBot.Core", "AlphaOutcomeBot.Core\AlphaOutcomeBot.Core.csproj", "{F92509A4-6E9C-40F1-842C-91FB46154DD8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlphaOutcomeBot.Infrastructure", "AlphaOutcomeBot.Infrastructure\AlphaOutcomeBot.Infrastructure.csproj", "{DC449012-93D4-4ECA-93CF-1A9158E9E9A5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlphaOutcomeBot.Shared", "AlphaOutcomeBot.Shared\AlphaOutcomeBot.Shared.csproj", "{770BC837-91F7-4476-966C-4180128457BD}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{5CC02EEB-FF92-43FE-8911-5DD0DD5450FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5CC02EEB-FF92-43FE-8911-5DD0DD5450FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5CC02EEB-FF92-43FE-8911-5DD0DD5450FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5CC02EEB-FF92-43FE-8911-5DD0DD5450FD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{46A481C1-084C-4B42-97AC-11F51C0E5653}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{46A481C1-084C-4B42-97AC-11F51C0E5653}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{46A481C1-084C-4B42-97AC-11F51C0E5653}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{46A481C1-084C-4B42-97AC-11F51C0E5653}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A3756966-493F-47DF-A627-29036C0B69C3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A3756966-493F-47DF-A627-29036C0B69C3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A3756966-493F-47DF-A627-29036C0B69C3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A3756966-493F-47DF-A627-29036C0B69C3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F92509A4-6E9C-40F1-842C-91FB46154DD8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F92509A4-6E9C-40F1-842C-91FB46154DD8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F92509A4-6E9C-40F1-842C-91FB46154DD8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F92509A4-6E9C-40F1-842C-91FB46154DD8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DC449012-93D4-4ECA-93CF-1A9158E9E9A5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DC449012-93D4-4ECA-93CF-1A9158E9E9A5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DC449012-93D4-4ECA-93CF-1A9158E9E9A5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DC449012-93D4-4ECA-93CF-1A9158E9E9A5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{770BC837-91F7-4476-966C-4180128457BD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{770BC837-91F7-4476-966C-4180128457BD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{770BC837-91F7-4476-966C-4180128457BD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{770BC837-91F7-4476-966C-4180128457BD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {9AB70C16-2DD1-44B9-AC44-CC6AFCE6D983}
+	EndGlobalSection
+EndGlobal
