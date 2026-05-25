@@ -87,12 +87,11 @@ public class AdminHandler
             await ShowResolveOptions(query, marketId, ct);
         }
 
-        else if (data.StartsWith("admin_confirm_resolve_"))
+        else if (data.StartsWith("admin_cr_"))
         {
-            var parts = data.Replace("admin_confirm_resolve_", "").Split('_');
-            var marketId = Guid.Parse(parts[0]);
-            var outcomeId = Guid.Parse(parts[1]);
-            await ResolveMarket(query, marketId, outcomeId, ct);
+            var key = data.Replace("admin_cr_", "");
+            if (!_betState.TryGetAdminCallback(key, out var callback)) return;
+            await ResolveMarket(query, callback.MarketId, callback.OutcomeId, ct);
         }
 
         else if (data == "admin_deposit")
@@ -100,6 +99,15 @@ public class AdminHandler
             await _botClient.SendTextMessageAsync(
                 query.Message!.Chat.Id,
                 "💰 Введи команду для пополнения баланса:\n\n/deposit {telegramId} {сумма}\n\nПример: /deposit 123456789 50",
+                cancellationToken: ct);
+        }
+        else if (data == "admin_newmarket")
+        {
+            _createStates[userId] = new AdminCreateMarketState();
+            await _botClient.EditMessageTextAsync(
+                query.Message!.Chat.Id,
+                query.Message.MessageId,
+                "📝 Создание нового рынка\n\nШаг 1/4: Введи название рынка:",
                 cancellationToken: ct);
         }
     }
@@ -155,14 +163,18 @@ public class AdminHandler
         if (market is null) return;
 
         var keyboard = new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup(
-            market.Outcomes.Select(o => new[]
+            market.Outcomes.Select(o =>
             {
+                var key = _betState.StoreAdminCallback(marketId, o.Id);
+                return new[]
+                {
                 Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton
-                    .WithCallbackData($"✅ {o.Title}", $"admin_confirm_resolve_{marketId}_{o.Id}")
+                    .WithCallbackData($"✅ {o.Title}", $"admin_cr_{key}")
+                };
             }).Append(new[]
             {
-                Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton
-                    .WithCallbackData("◀️ Назад", "admin_markets")
+            Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton
+                .WithCallbackData("◀️ Назад", "admin_markets")
             }).ToArray());
 
         await _botClient.EditMessageTextAsync(

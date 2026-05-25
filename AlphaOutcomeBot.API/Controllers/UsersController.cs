@@ -29,6 +29,13 @@ public class UsersController : ControllerBase
             return NotFound(ex.Message);
         }
     }
+    [HttpGet("{id}/markets")]
+    public async Task<IActionResult> GetUserMarkets(long id)
+    {
+        var bets = await _bettingService.GetBetsByUserIdAsync(id);
+        var marketIds = bets.Select(b => b.MarketId).Distinct().ToList();
+        return Ok(marketIds);
+    }
 
     [HttpPost("{id}/deposit")]
     public async Task<IActionResult> Deposit(long id, [FromBody] DepositRequest request)

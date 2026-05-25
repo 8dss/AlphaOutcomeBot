@@ -1,5 +1,7 @@
 using AlphaOutcomeBot.Bot;
 using AlphaOutcomeBot.Bot.Handlers;
+using AlphaOutcomeBot.Bot.Services;
+using AlphaOutcomeBot.Core.Interfaces.Services;
 using AlphaOutcomeBot.Infrastructure;
 using Telegram.Bot;
 
@@ -26,8 +28,20 @@ builder.Services.AddTransient<UpdateHandler>();
 builder.Services.AddHostedService<BotService>();
 builder.Services.AddSingleton<BetStateService>();
 builder.Services.AddTransient<AdminHandler>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
 var app = builder.Build();
+app.UseCors("AllowFrontend");
 
 if (app.Environment.IsDevelopment())
 {

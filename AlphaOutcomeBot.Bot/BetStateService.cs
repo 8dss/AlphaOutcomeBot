@@ -24,4 +24,16 @@ public class BetStateService
 
     public bool TryGetCallback(string key, out (Guid MarketId, Guid OutcomeId) value)
         => _callbackMap.TryGetValue(key, out value);
+
+    private readonly Dictionary<string, (Guid MarketId, Guid OutcomeId)> _adminCallbackMap = new();
+
+    public string StoreAdminCallback(Guid marketId, Guid outcomeId)
+    {
+        var key = Guid.NewGuid().ToString("N")[..8];
+        _adminCallbackMap[key] = (marketId, outcomeId);
+        return key;
+    }
+
+    public bool TryGetAdminCallback(string key, out (Guid MarketId, Guid OutcomeId) value)
+        => _adminCallbackMap.TryGetValue(key, out value);
 }

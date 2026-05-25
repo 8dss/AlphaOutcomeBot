@@ -1,5 +1,4 @@
-﻿using AlphaOutcomeBot.Core.Entities;
-using AlphaOutcomeBot.Core.Interfaces.Repositories;
+﻿using AlphaOutcomeBot.Core.Interfaces.Repositories;
 using AlphaOutcomeBot.Core.Interfaces.Services;
 using AlphaOutcomeBot.Shared.Enums;
 
@@ -11,6 +10,7 @@ public class ResolutionService : IResolutionService
     private readonly IBetRepository _betRepository;
     private readonly IUserRepository _userRepository;
     private readonly ITransactionRepository _transactionRepository;
+    private readonly INotificationService _notificationService;
 
     private const decimal CommissionRate = 0.05m;
 
@@ -18,12 +18,14 @@ public class ResolutionService : IResolutionService
         IMarketRepository marketRepository,
         IBetRepository betRepository,
         IUserRepository userRepository,
-        ITransactionRepository transactionRepository)
+        ITransactionRepository transactionRepository,
+        INotificationService notificationService)
     {
         _marketRepository = marketRepository;
         _betRepository = betRepository;
         _userRepository = userRepository;
         _transactionRepository = transactionRepository;
+        _notificationService = notificationService;
     }
 
     public async Task ResolveMarketAsync(Guid marketId, Guid winningOutcomeId)
@@ -40,15 +42,12 @@ public class ResolutionService : IResolutionService
         var totalPool = market.Outcomes.Sum(o => o.TotalStaked);
         var winningPool = winningOutcome.TotalStaked;
 
-        // находим все выигрышные ставки
-        var winningBets = await _betRepository.GetByMarketIdAsync(marketId);
-        var winners = winningBets.Where(b => b.OutcomeId == winningOutcomeId).ToList();
+        var allBets = await _betRepository.GetByMarketIdAsync(marketId);
 
-        foreach (var bet in winningBets)
+        foreach (var bet in allBets)
         {
             if (bet.OutcomeId == winningOutcomeId)
             {
-                // считаем выплату
                 var payout = winningPool == 0 ? 0
                     : (bet.Amount / winningPool) * totalPool * (1 - CommissionRate);
 
@@ -58,7 +57,7 @@ public class ResolutionService : IResolutionService
                     user.Balance += payout;
                     await _userRepository.UpdateAsync(user);
 
-                    await _transactionRepository.CreateAsync(new Transaction
+                    await _transactionRepository.CreateAsync(new Core.Entities.Transaction
                     {
                         UserId = bet.UserId,
                         Type = TransactionType.Payout,
@@ -69,16 +68,31 @@ public class ResolutionService : IResolutionService
                 }
 
                 bet.Status = BetStatus.Won;
+
+                await _notificationService.SendAsync(bet.UserId,
+                    $"🎉 Ты выиграл!\n\n" +
+                    $"Рынок: {market.Title}\n" +
+                    $"Твой исход: {winningOutcome.Title}\n" +
+                    $"Ставка: ${bet.Amount:F2}\n" +
+                    $"Выплата: ${payout:F2}");
             }
             else
             {
                 bet.Status = BetStatus.Lost;
+
+                var losingOutcome = market.Outcomes.First(o => o.Id == bet.OutcomeId);
+
+                await _notificationService.SendAsync(bet.UserId,
+                    $"😔 Ты проиграл\n\n" +
+                    $"Рынок: {market.Title}\n" +
+                    $"Твой исход: {losingOutcome.Title}\n" +
+                    $"Победил: {winningOutcome.Title}\n" +
+                    $"Списано: ${bet.Amount:F2}");
             }
 
             await _betRepository.UpdateAsync(bet);
         }
 
-        // закрываем рынок
         market.Status = MarketStatus.Resolved;
         market.WinningOutcomeId = winningOutcomeId;
         await _marketRepository.UpdateAsync(market);

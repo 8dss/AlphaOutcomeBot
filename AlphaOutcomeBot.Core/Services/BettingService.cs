@@ -49,6 +49,8 @@ public class BettingService : IBettingService
         var totalPool = outcome.Market.Outcomes.Sum(o => o.TotalStaked) + amount;
         var outcomePool = outcome.TotalStaked + amount;
 
+        if (outcomePool == 0) return 0;
+
         var payout = (amount / outcomePool) * totalPool;
         return payout * (1 - CommissionRate);
     }

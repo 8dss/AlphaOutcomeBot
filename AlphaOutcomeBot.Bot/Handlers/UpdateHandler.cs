@@ -14,6 +14,7 @@ public class UpdateHandler
     private readonly BetHandler _betHandler;
     private readonly ILogger<UpdateHandler> _logger;
     private readonly AdminHandler _adminHandler;
+    private readonly BetStateService _betState;
 
     public UpdateHandler(
         ITelegramBotClient botClient,
@@ -21,6 +22,7 @@ public class UpdateHandler
         MarketsHandler marketsHandler,
         BetHandler betHandler,
         AdminHandler adminHandler,
+        BetStateService betState,
         ILogger<UpdateHandler> logger)
     {
         _botClient = botClient;
@@ -28,6 +30,7 @@ public class UpdateHandler
         _marketsHandler = marketsHandler;
         _betHandler = betHandler;
         _adminHandler = adminHandler;
+        _betState = betState;
         _logger = logger;
     }
 
@@ -61,6 +64,11 @@ public class UpdateHandler
         else if (text.StartsWith("/deposit"))
             await _adminHandler.HandleDepositCommand(message, ct);
 
+        // сначала проверяем есть ли pending ставка
+        else if (_betState.TryGet(userId, out _))
+            await _betHandler.HandleMessageAsync(message, ct);
+
+        // потом проверяем создание рынка у админа
         else if (_adminHandler.IsAdmin(userId))
             await _adminHandler.HandleMessageAsync(message, ct);
 
