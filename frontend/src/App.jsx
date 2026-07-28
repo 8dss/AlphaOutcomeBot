@@ -14,43 +14,62 @@ export default function App() {
   const [selectedBetId, setSelectedBetId] = useState(null)
   const [userId, setUserId] = useState(null)
   const [userInfo, setUserInfo] = useState(null)
+  const [tgUser, setTgUser] = useState(null)
+  const [apiOk, setApiOk] = useState(false)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', 'dark')
   }, [])
 
   useEffect(() => {
-    const initUser = async () => {
-      let id = null
-      let tgUser = null
-      try {
-        WebApp.ready()
-        WebApp.expand()
-        tgUser = WebApp.initDataUnsafe?.user
-        if (tgUser) id = tgUser.id
-      } catch {}
-      if (!id) id = 123456789
-      setUserId(id)
+    try {
+      WebApp.ready()
+      WebApp.expand()
+      const tg = WebApp.initDataUnsafe?.user
+      if (tg) {
+        setTgUser(tg)
+        setUserId(tg.id)
+        return
+      }
+    } catch {}
+    setUserId(123456789)
+  }, [])
 
+  useEffect(() => {
+    if (!userId) return
+    const syncUser = async () => {
+      const id = userId
+      const user = tgUser
       try {
         await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/users`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             telegramId: id,
-            username: tgUser?.username || `user_${id}`,
-            firstName: tgUser?.first_name || `User_${id}`
+            username: user?.username || `user_${id}`,
+            firstName: user?.first_name || `User_${id}`
           })
         })
       } catch {}
 
       try {
         const res = await usersApi.getUser(id)
-        setUserInfo({ ...res.data, photoUrl: tgUser?.photo_url || null })
-      } catch {}
+        setUserInfo({ ...res.data, photoUrl: user?.photo_url || null })
+        setApiOk(true)
+      } catch {
+        if (user) {
+          setUserInfo({
+            id: user.id,
+            username: user.username,
+            firstName: user.first_name,
+            photoUrl: user.photo_url,
+            balance: 0
+          })
+        }
+      }
     }
-    initUser()
-  }, [])
+    syncUser()
+  }, [userId])
 
   const navigate = (p, marketId = null, betId = null) => {
     setPage(p)
@@ -78,7 +97,7 @@ export default function App() {
       {page === 'home' && <Home navigate={navigate} userId={userId} />}
       {page === 'market' && <Market marketId={selectedMarketId} navigate={navigate} userId={userId} />}
       {page === 'portfolio' && <Portfolio navigate={navigate} userId={userId} />}
-      {page === 'account' && <Account navigate={navigate} userId={userId} userInfo={userInfo} />}
+      {page === 'account' && <Account navigate={navigate} userId={userId} userInfo={userInfo} apiOk={apiOk} />}
 
       <nav style={{
         position: 'fixed', bottom: 0, left: '50%',

@@ -21,7 +21,7 @@ const inputBase = {
   boxSizing: 'border-box', border: '1px solid var(--border)'
 }
 
-export default function Account({ navigate, userId, userInfo }) {
+export default function Account({ navigate, userId, userInfo, apiOk }) {
   const [balance, setBalance] = useState(0)
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -145,6 +145,11 @@ export default function Account({ navigate, userId, userInfo }) {
 
   return (
     <div>
+      {!apiOk && (
+        <div style={{ padding: '10px 16px', background: 'var(--danger-glow)', borderBottom: '1px solid var(--danger)44', fontSize: '12px', color: 'var(--danger)', textAlign: 'center' }}>
+          Сервер API недоступен. Запустите бота локально (dotnet run) или откройте приложение через Telegram.
+        </div>
+      )}
       <div style={{ padding: '20px 16px 12px', borderBottom: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
           {photoUrl ? (
