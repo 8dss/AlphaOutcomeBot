@@ -54,4 +54,10 @@ public class MarketRepository : IMarketRepository
         _context.Markets.Update(market);
         await _context.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(Market market)
+    {
+        _context.Markets.Remove(market);
+        await _context.SaveChangesAsync();
+    }
 }

@@ -81,6 +81,21 @@ public class AdminHandler
         else if (data == "admin_markets")
             await ShowAdminMarkets(query, ct);
 
+        else if (data == "admin_pending")
+            await ShowPendingMarkets(query, ct);
+
+        else if (data.StartsWith("admin_approve_"))
+        {
+            var marketId = Guid.Parse(data.Replace("admin_approve_", ""));
+            await ApproveMarket(query, marketId, ct);
+        }
+
+        else if (data.StartsWith("admin_reject_"))
+        {
+            var marketId = Guid.Parse(data.Replace("admin_reject_", ""));
+            await RejectMarket(query, marketId, ct);
+        }
+
         else if (data.StartsWith("admin_resolve_"))
         {
             var marketId = Guid.Parse(data.Replace("admin_resolve_", ""));
@@ -117,6 +132,7 @@ public class AdminHandler
         var keyboard = new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup(new[]
         {
             new[] { Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton.WithCallbackData("➕ Создать рынок", "admin_newmarket") },
+            new[] { Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton.WithCallbackData("⏳ Одобрить рынки", "admin_pending") },
             new[] { Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton.WithCallbackData("⚖️ Резолюция рынков", "admin_markets") },
             new[] { Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton.WithCallbackData("💰 Пополнить баланс", "admin_deposit") }
         });
@@ -197,6 +213,116 @@ public class AdminHandler
             query.Message.MessageId,
             $"✅ Рынок завершён!\n\n{market.Title}\nПобедил: {outcome.Title}",
             cancellationToken: ct);
+    }
+
+    private async Task ShowPendingMarkets(CallbackQuery query, CancellationToken ct)
+    {
+        var markets = await _marketService.GetMarketsAsync(MarketStatus.Pending);
+
+        if (!markets.Any())
+        {
+            await _botClient.EditMessageTextAsync(
+                query.Message!.Chat.Id,
+                query.Message.MessageId,
+                "Нет ожидающих одобрения рынков.",
+                cancellationToken: ct);
+            return;
+        }
+
+        var kb = new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup(
+            markets.Select(m =>
+            {
+                var desc = m.CreatorUserId.HasValue ? $"(создан пользователем {m.CreatorUserId})" : "";
+                return new[]
+                {
+                    Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton
+                        .WithCallbackData($"✅ {m.Title} {desc}", $"admin_approve_{m.Id}"),
+                    Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton
+                        .WithCallbackData($"❌ Отклонить", $"admin_reject_{m.Id}")
+                };
+            }).Append(new[]
+            {
+                Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton
+                    .WithCallbackData("◀️ Назад", "admin_menu")
+            }).ToArray());
+
+        await _botClient.EditMessageTextAsync(
+            query.Message!.Chat.Id,
+            query.Message.MessageId,
+            "Ожидающие одобрения рынки:",
+            replyMarkup: kb,
+            cancellationToken: ct);
+    }
+
+    private async Task ApproveMarket(CallbackQuery query, Guid marketId, CancellationToken ct)
+    {
+        try
+        {
+            await _marketService.ApproveMarketAsync(marketId);
+            await _botClient.EditMessageTextAsync(
+                query.Message!.Chat.Id,
+                query.Message.MessageId,
+                "✅ Рынок одобрен и открыт для торговли.",
+                cancellationToken: ct);
+
+            // уведомить создателя
+            var market = await _marketService.GetMarketByIdAsync(marketId);
+            if (market?.CreatorUserId != null)
+            {
+                try
+                {
+                    await _botClient.SendTextMessageAsync(
+                        market.CreatorUserId.Value,
+                        $"✅ Ваш рынок «{market.Title}» одобрен и открыт для торговли!",
+                        cancellationToken: ct);
+                }
+                catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _botClient.EditMessageTextAsync(
+                query.Message!.Chat.Id,
+                query.Message.MessageId,
+                $"❌ Ошибка: {ex.Message}",
+                cancellationToken: ct);
+        }
+    }
+
+    private async Task RejectMarket(CallbackQuery query, Guid marketId, CancellationToken ct)
+    {
+        try
+        {
+            var market = await _marketService.GetMarketByIdAsync(marketId);
+            await _marketService.RejectMarketAsync(marketId);
+
+            var chatId = query.Message!.Chat.Id;
+            await _botClient.EditMessageTextAsync(
+                chatId,
+                query.Message.MessageId,
+                "❌ Рынок отклонён и удалён.",
+                cancellationToken: ct);
+
+            if (market?.CreatorUserId != null)
+            {
+                try
+                {
+                    await _botClient.SendTextMessageAsync(
+                        market.CreatorUserId.Value,
+                        $"❌ Ваш рынок «{market.Title}» отклонён.",
+                        cancellationToken: ct);
+                }
+                catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _botClient.EditMessageTextAsync(
+                query.Message!.Chat.Id,
+                query.Message.MessageId,
+                $"❌ Ошибка: {ex.Message}",
+                cancellationToken: ct);
+        }
     }
 
     private async Task HandleCreateMarketStep(Message message, AdminCreateMarketState state, CancellationToken ct)

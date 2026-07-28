@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AlphaOutcomeBot.Core.Entities;
 using AlphaOutcomeBot.Core.Interfaces.Repositories;
+using AlphaOutcomeBot.Shared.Enums;
 
 namespace AlphaOutcomeBot.Core.Services;
 
@@ -61,7 +62,7 @@ public class SeedService
                 Category = category,
                 ResolutionDate = date,
                 LiquidityB = b,
-                Status = 0,
+                Status = MarketStatus.Open,
                 OracleConfig = oracle,
             };
             await _uow.Markets.AddAsync(market);
@@ -90,7 +91,7 @@ public class SeedService
 
         foreach (var (title, desc, category, date, b, oracle) in testMarkets)
         {
-            if (all.Any(m => m.Title == title && m.Status == 0))
+            if (all.Any(m => m.Title == title && m.Status == MarketStatus.Pending))
                 continue;
 
             var market = new Market
@@ -100,7 +101,7 @@ public class SeedService
                 Category = category,
                 ResolutionDate = date,
                 LiquidityB = b,
-                Status = 0,
+                Status = MarketStatus.Open,
                 OracleConfig = oracle,
             };
             await _uow.Markets.AddAsync(market);

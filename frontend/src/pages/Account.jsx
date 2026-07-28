@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import toast from 'react-hot-toast'
-import { usersApi } from '../api/client'
+import { usersApi, marketsApi } from '../api/client'
 import { Loader } from './Home'
 
 export default function Account({ navigate, userId }) {
@@ -8,6 +8,17 @@ export default function Account({ navigate, userId }) {
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
   const [depositAmount, setDepositAmount] = useState('')
+  const [showCreate, setShowCreate] = useState(false)
+  const [createForm, setCreateForm] = useState({
+    title: '',
+    description: '',
+    resolutionDate: '',
+    category: 'Crypto',
+    coinId: 'bitcoin',
+    targetPrice: '',
+    condition: 'above'
+  })
+  const [creating, setCreating] = useState(false)
 
   const loadData = async () => {
     try {
@@ -36,6 +47,56 @@ export default function Account({ navigate, userId }) {
     }
   }
 
+  const handleCreateMarket = async () => {
+    if (!createForm.title.trim() || !createForm.resolutionDate) {
+      toast.error('Заполни название и дату резолюции')
+      return
+    }
+    const targetPrice = parseFloat(createForm.targetPrice)
+    if (!targetPrice || targetPrice <= 0) {
+      toast.error('Укажи корректную цену')
+      return
+    }
+    setCreating(true)
+    try {
+      const oracleConfig = JSON.stringify({
+        type: 'crypto_price',
+        coinId: createForm.coinId,
+        targetPrice: targetPrice,
+        condition: createForm.condition
+      })
+      await marketsApi.createOracle({
+        title: createForm.title.trim(),
+        description: createForm.description.trim(),
+        resolutionDate: createForm.resolutionDate,
+        category: createForm.category,
+        oracleConfig
+      })
+      toast.success('Рынок создан! Ожидает одобрения администратора.')
+      setCreateForm({
+        title: '',
+        description: '',
+        resolutionDate: '',
+        category: 'Crypto',
+        coinId: 'bitcoin',
+        targetPrice: '',
+        condition: 'above'
+      })
+      setShowCreate(false)
+    } catch (e) {
+      toast.error(e.response?.data?.title || 'Ошибка создания рынка')
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  const inputStyle = {
+    padding: '12px 14px', borderRadius: '12px',
+    border: '1px solid var(--border)', background: 'var(--bg-card)',
+    color: 'var(--text)', fontSize: '15px', outline: 'none', width: '100%',
+    boxSizing: 'border-box'
+  }
+
   if (loading) return <Loader />
 
   return (
@@ -52,6 +113,35 @@ export default function Account({ navigate, userId }) {
       <div style={{ padding: '20px 16px', borderBottom: '1px solid var(--border)' }}>
         <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Баланс</div>
         <div style={{ fontSize: '36px', fontWeight: '800', letterSpacing: '-1px' }}>${balance?.toFixed(2)}</div>
+      </div>
+
+      <div style={{ padding: '16px', borderBottom: '1px solid var(--border)' }}>
+        <button onClick={() => setShowCreate(!showCreate)} className="btn-primary" style={{ width: '100%', marginBottom: showCreate ? '16px' : 0 }}>
+          {showCreate ? '✕ Закрыть' : '➕ Создать рынок'}
+        </button>
+        {showCreate && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <input type="text" value={createForm.title} onChange={e => setCreateForm(p => ({ ...p, title: e.target.value }))} placeholder="Название рынка" style={inputStyle} />
+            <input type="text" value={createForm.description} onChange={e => setCreateForm(p => ({ ...p, description: e.target.value }))} placeholder="Описание" style={inputStyle} />
+            <input type="date" value={createForm.resolutionDate} onChange={e => setCreateForm(p => ({ ...p, resolutionDate: e.target.value }))} style={inputStyle} />
+            <select value={createForm.coinId} onChange={e => setCreateForm(p => ({ ...p, coinId: e.target.value }))} style={inputStyle}>
+              <option value="bitcoin">Bitcoin (BTC)</option>
+              <option value="ethereum">Ethereum (ETH)</option>
+              <option value="solana">Solana (SOL)</option>
+              <option value="tron">TRON (TRX)</option>
+              <option value="toncoin">TON</option>
+              <option value="ripple">XRP</option>
+            </select>
+            <input type="number" value={createForm.targetPrice} onChange={e => setCreateForm(p => ({ ...p, targetPrice: e.target.value }))} placeholder="Целевая цена ($)" style={inputStyle} />
+            <select value={createForm.condition} onChange={e => setCreateForm(p => ({ ...p, condition: e.target.value }))} style={inputStyle}>
+              <option value="above">Выше цены</option>
+              <option value="below">Ниже цены</option>
+            </select>
+            <button onClick={handleCreateMarket} disabled={creating} className="btn-primary" style={{ width: '100%' }}>
+              {creating ? 'Создание...' : 'Создать рынок'}
+            </button>
+          </div>
+        )}
       </div>
 
       <div style={{ padding: '16px', borderBottom: '1px solid var(--border)' }}>

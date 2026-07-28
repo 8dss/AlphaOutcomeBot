@@ -21,7 +21,8 @@ client.interceptors.request.use(config => {
 export const marketsApi = {
   getAll: (status) => client.get(status !== undefined ? `/api/markets?status=${status}` : '/api/markets'),
   getById: (id) => client.get(`/api/markets/${id}`),
-  getCategories: () => client.get('/api/markets/categories')
+  getCategories: () => client.get('/api/markets/categories'),
+  createOracle: (data) => client.post('/api/markets/oracle', data)
 }
 
 export const ammApi = {

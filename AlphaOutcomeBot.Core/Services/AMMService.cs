@@ -2,6 +2,7 @@ using AlphaOutcomeBot.Core.AMM;
 using AlphaOutcomeBot.Core.Entities;
 using AlphaOutcomeBot.Core.Interfaces.Repositories;
 using AlphaOutcomeBot.Core.Interfaces.Services;
+using AlphaOutcomeBot.Shared.Enums;
 
 namespace AlphaOutcomeBot.Core.Services;
 
@@ -42,7 +43,7 @@ public class AMMService : IAMMService
     public async Task<BuyResult> BuySharesAsync(long userId, Guid marketId, Guid outcomeId, decimal maxCost)
     {
         var market = await _uow.Markets.GetByIdAsync(marketId);
-        if (market == null || market.Status != 0)
+        if (market == null || market.Status != MarketStatus.Open)
             throw new Exception("Market not available for trading");
 
         if (DateTime.UtcNow >= market.ResolutionDate)
@@ -109,7 +110,7 @@ public class AMMService : IAMMService
             UserId = userId,
             MarketId = marketId,
             Amount = -totalCost,
-            Type = Shared.Enums.TransactionType.Bet,
+            Type = TransactionType.Bet,
             Description = $"Bought {maxShares:F3} shares of {outcome.Title}",
         };
         await _uow.Transactions.AddAsync(transaction);
@@ -127,7 +128,7 @@ public class AMMService : IAMMService
     public async Task<SellResult> SellSharesAsync(long userId, Guid marketId, Guid outcomeId, decimal shares)
     {
         var market = await _uow.Markets.GetByIdAsync(marketId);
-        if (market == null || market.Status != 0)
+        if (market == null || market.Status != MarketStatus.Open)
             throw new Exception("Market not available for trading");
 
         var position = await _uow.UserPositions.GetByUserAndOutcomeAsync(userId, outcomeId);

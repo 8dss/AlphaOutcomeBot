@@ -27,8 +27,8 @@ export default function Home({ navigate, userId }) {
     const loadData = async () => {
         try {
             const [activeRes, resolvedRes, balanceRes, userMarketsRes, catRes] = await Promise.all([
-                marketsApi.getAll(0),
-                marketsApi.getAll(2),
+                marketsApi.getAll('Open'),
+                marketsApi.getAll('Resolved'),
                 userId ? usersApi.getBalance(userId) : Promise.resolve({ data: { balance: 0 } }),
                 userId ? usersApi.getUserMarkets(userId) : Promise.resolve({ data: [] }),
                 marketsApi.getCategories()

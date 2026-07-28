@@ -13,6 +13,7 @@ public class Market
     public Guid? WinningOutcomeId { get; set; }
     public decimal LiquidityB { get; set; } = 100m;
     public string? OracleConfig { get; set; }
+    public long? CreatorUserId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Outcome> Outcomes { get; set; } = new List<Outcome>();

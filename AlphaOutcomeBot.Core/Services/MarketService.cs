@@ -44,4 +44,53 @@ public class MarketService : IMarketService
 
         return await _marketRepository.CreateAsync(market);
     }
+
+    public async Task<Market> CreateMarketWithOracleAsync(string title, string description, DateTime resolutionDate, string category, long? creatorUserId, string oracleConfig)
+    {
+        var market = new Market
+        {
+            Title = title,
+            Description = description,
+            Category = category,
+            ResolutionDate = resolutionDate,
+            Status = MarketStatus.Pending,
+            OracleConfig = oracleConfig,
+            CreatorUserId = creatorUserId,
+            CreatedAt = DateTime.UtcNow,
+            Outcomes = new List<Outcome>
+            {
+                new Outcome { Title = "Да", TotalStaked = 0 },
+                new Outcome { Title = "Нет", TotalStaked = 0 }
+            }
+        };
+
+        return await _marketRepository.CreateAsync(market);
+    }
+
+    public async Task ApproveMarketAsync(Guid marketId)
+    {
+        var market = await _marketRepository.GetByIdAsync(marketId);
+        if (market is null)
+            throw new Exception("Рынок не найден");
+        if (market.Status != MarketStatus.Pending)
+            throw new Exception("Рынок не в статусе Pending");
+
+        var half = market.LiquidityB / 2m;
+        foreach (var outcome in market.Outcomes)
+            outcome.TotalStaked = half;
+
+        market.Status = MarketStatus.Open;
+        await _marketRepository.UpdateAsync(market);
+    }
+
+    public async Task RejectMarketAsync(Guid marketId)
+    {
+        var market = await _marketRepository.GetByIdAsync(marketId);
+        if (market is null)
+            throw new Exception("Рынок не найден");
+        if (market.Status != MarketStatus.Pending)
+            throw new Exception("Рынок не в статусе Pending");
+
+        await _marketRepository.DeleteAsync(market);
+    }
 }

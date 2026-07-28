@@ -51,6 +51,34 @@ public class MarketsController : ControllerBase
         return Ok(market);
     }
 
+    [HttpPost("oracle")]
+    public async Task<IActionResult> CreateOracle([FromBody] CreateOracleMarketRequest request)
+    {
+        var userId = HttpContext.Items["UserId"] as long?;
+        var market = await _marketService.CreateMarketWithOracleAsync(
+            request.Title,
+            request.Description,
+            request.ResolutionDate,
+            request.Category,
+            userId,
+            request.OracleConfig);
+        return Ok(market);
+    }
+
+    [HttpPost("{id}/approve")]
+    public async Task<IActionResult> Approve(Guid id)
+    {
+        await _marketService.ApproveMarketAsync(id);
+        return Ok();
+    }
+
+    [HttpPost("{id}/reject")]
+    public async Task<IActionResult> Reject(Guid id)
+    {
+        await _marketService.RejectMarketAsync(id);
+        return Ok();
+    }
+
     [HttpPost("{id}/resolve")]
     public async Task<IActionResult> Resolve(Guid id, [FromBody] ResolveMarketRequest request)
     {
@@ -64,5 +92,12 @@ public record CreateMarketRequest(
     string Description,
     DateTime ResolutionDate,
     List<string> OutcomeNames);
+
+public record CreateOracleMarketRequest(
+    string Title,
+    string Description,
+    DateTime ResolutionDate,
+    string Category,
+    string OracleConfig);
 
 public record ResolveMarketRequest(Guid WinningOutcomeId);
