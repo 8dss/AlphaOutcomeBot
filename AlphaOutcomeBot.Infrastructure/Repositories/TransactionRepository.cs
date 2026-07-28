@@ -20,6 +20,11 @@ public class TransactionRepository : ITransactionRepository
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
 
+    public async Task AddAsync(Transaction transaction)
+    {
+        _context.Transactions.Add(transaction);
+    }
+
     public async Task<Transaction> CreateAsync(Transaction transaction)
     {
         _context.Transactions.Add(transaction);

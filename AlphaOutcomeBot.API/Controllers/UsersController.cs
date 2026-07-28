@@ -1,4 +1,5 @@
-﻿using AlphaOutcomeBot.Core.Interfaces.Services;
+﻿using AlphaOutcomeBot.Core.Interfaces.Repositories;
+using AlphaOutcomeBot.Core.Interfaces.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AlphaOutcomeBot.API.Controllers;
@@ -9,11 +10,13 @@ public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
     private readonly IBettingService _bettingService;
+    private readonly IUnitOfWork _uow;
 
-    public UsersController(IUserService userService, IBettingService bettingService)
+    public UsersController(IUserService userService, IBettingService bettingService, IUnitOfWork uow)
     {
         _userService = userService;
         _bettingService = bettingService;
+        _uow = uow;
     }
 
     [HttpGet("{id}/balance")]
@@ -40,6 +43,9 @@ public class UsersController : ControllerBase
     [HttpPost("{id}/deposit")]
     public async Task<IActionResult> Deposit(long id, [FromBody] DepositRequest request)
     {
+        if (request.Amount <= 0 || request.Amount > 1_000_000)
+            return BadRequest(new { error = "Amount must be between 0.01 and 1,000,000" });
+
         try
         {
             await _userService.DepositAsync(id, request.Amount);
@@ -47,7 +53,7 @@ public class UsersController : ControllerBase
         }
         catch (Exception ex)
         {
-            return BadRequest(ex.Message);
+            return BadRequest(new { error = ex.Message });
         }
     }
 
@@ -65,6 +71,20 @@ public class UsersController : ControllerBase
             request.Username,
             request.FirstName);
         return Ok(user);
+    }
+
+    [HttpGet("{id}/positions")]
+    public async Task<IActionResult> GetPositions(long id)
+    {
+        var positions = await _uow.UserPositions.GetByUserAsync(id);
+        return Ok(positions);
+    }
+
+    [HttpGet("{id}/transactions")]
+    public async Task<IActionResult> GetTransactions(long id)
+    {
+        var transactions = await _uow.Transactions.GetByUserIdAsync(id);
+        return Ok(transactions.OrderByDescending(t => t.CreatedAt));
     }
 
     public record CreateUserRequest(long TelegramId, string Username, string FirstName);

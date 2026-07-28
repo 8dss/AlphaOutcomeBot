@@ -7,6 +7,8 @@ public interface IMarketRepository
 {
     Task<Market?> GetByIdAsync(Guid id);
     Task<List<Market>> GetAllAsync(MarketStatus? status = null);
+    Task<List<string>> GetCategoriesAsync();
+    Task AddAsync(Market market);
     Task<Market> CreateAsync(Market market);
     Task UpdateAsync(Market market);
 }

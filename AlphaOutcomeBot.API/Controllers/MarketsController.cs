@@ -24,6 +24,13 @@ public class MarketsController : ControllerBase
         return Ok(markets);
     }
 
+    [HttpGet("categories")]
+    public async Task<IActionResult> GetCategories()
+    {
+        var categories = await _marketService.GetCategoriesAsync();
+        return Ok(categories);
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(Guid id)
     {

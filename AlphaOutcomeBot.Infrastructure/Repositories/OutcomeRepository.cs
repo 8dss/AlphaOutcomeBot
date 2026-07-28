@@ -25,6 +25,11 @@ public class OutcomeRepository : IOutcomeRepository
             .Where(o => o.MarketId == marketId)
             .ToListAsync();
 
+    public async Task AddAsync(Outcome outcome)
+    {
+        _context.Outcomes.Add(outcome);
+    }
+
     public async Task UpdateAsync(Outcome outcome)
     {
         _context.Outcomes.Update(outcome);

@@ -1,4 +1,5 @@
-﻿using AlphaOutcomeBot.Core.Interfaces.Repositories;
+﻿using AlphaOutcomeBot.Core.Entities;
+using AlphaOutcomeBot.Core.Interfaces.Repositories;
 using AlphaOutcomeBot.Core.Interfaces.Services;
 using AlphaOutcomeBot.Shared.Enums;
 
@@ -13,6 +14,12 @@ public class ResolutionService : IResolutionService
     private readonly INotificationService _notificationService;
 
     private const decimal CommissionRate = 0.05m;
+
+    public async Task<List<Market>> GetExpiredMarketsAsync()
+    {
+        var all = await _marketRepository.GetAllAsync(MarketStatus.Open);
+        return all.Where(m => m.ResolutionDate <= DateTime.UtcNow).ToList();
+    }
 
     public ResolutionService(
         IMarketRepository marketRepository,

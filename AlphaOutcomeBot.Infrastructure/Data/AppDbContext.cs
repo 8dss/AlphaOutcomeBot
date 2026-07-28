@@ -1,8 +1,6 @@
 ﻿using AlphaOutcomeBot.Core.Entities;
 using AlphaOutcomeBot.Infrastructure.Data.Configurations;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
-using System.Reflection.Emit;
 
 namespace AlphaOutcomeBot.Infrastructure.Data;
 
@@ -15,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Outcome> Outcomes { get; set; }
     public DbSet<Bet> Bets { get; set; }
     public DbSet<Transaction> Transactions { get; set; }
+    public DbSet<UserPosition> UserPositions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -23,5 +22,6 @@ public class AppDbContext : DbContext
         builder.ApplyConfiguration(new OutcomeConfiguration());
         builder.ApplyConfiguration(new BetConfiguration());
         builder.ApplyConfiguration(new TransactionConfiguration());
+        builder.ApplyConfiguration(new UserPositionConfiguration());
     }
 }

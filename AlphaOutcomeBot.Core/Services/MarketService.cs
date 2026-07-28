@@ -20,6 +20,9 @@ public class MarketService : IMarketService
     public async Task<Market?> GetMarketByIdAsync(Guid id)
         => await _marketRepository.GetByIdAsync(id);
 
+    public async Task<List<string>> GetCategoriesAsync()
+        => await _marketRepository.GetCategoriesAsync();
+
     public async Task<Market> CreateMarketAsync(string title, string description, DateTime resolutionDate, List<string> outcomeNames)
     {
         if (outcomeNames.Count < 2)

@@ -30,6 +30,18 @@ public class MarketRepository : IMarketRepository
         return await query.OrderByDescending(m => m.CreatedAt).ToListAsync();
     }
 
+    public async Task<List<string>> GetCategoriesAsync()
+        => await _context.Markets
+            .Where(m => m.Category != null && m.Category != "")
+            .Select(m => m.Category)
+            .Distinct()
+            .ToListAsync();
+
+    public async Task AddAsync(Market market)
+    {
+        _context.Markets.Add(market);
+    }
+
     public async Task<Market> CreateAsync(Market market)
     {
         _context.Markets.Add(market);

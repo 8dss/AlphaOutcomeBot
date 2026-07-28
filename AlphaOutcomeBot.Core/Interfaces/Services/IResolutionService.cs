@@ -1,6 +1,9 @@
-﻿namespace AlphaOutcomeBot.Core.Interfaces.Services;
+﻿using AlphaOutcomeBot.Core.Entities;
+
+namespace AlphaOutcomeBot.Core.Interfaces.Services;
 
 public interface IResolutionService
 {
     Task ResolveMarketAsync(Guid marketId, Guid winningOutcomeId);
+    Task<List<Market>> GetExpiredMarketsAsync();
 }

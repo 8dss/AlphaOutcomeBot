@@ -5,7 +5,6 @@ using AlphaOutcomeBot.Infrastructure.Data;
 using AlphaOutcomeBot.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Telegram.Bot;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AlphaOutcomeBot.Infrastructure;
@@ -19,18 +18,21 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             options.UseSqlServer(configuration.GetConnectionString("Default")));
 
-        // репозитории
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IMarketRepository, MarketRepository>();
         services.AddScoped<IOutcomeRepository, OutcomeRepository>();
         services.AddScoped<IBetRepository, BetRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IUserPositionRepository, UserPositionRepository>();
 
-        // сервисы
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IMarketService, MarketService>();
         services.AddScoped<IBettingService, BettingService>();
         services.AddScoped<IResolutionService, ResolutionService>();
+        services.AddScoped<IAMMService, AMMService>();
+        services.AddScoped<SeedService>();
 
         return services;
     }
