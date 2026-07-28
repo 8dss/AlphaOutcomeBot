@@ -1,4 +1,7 @@
 ﻿using AlphaOutcomeBot.Bot.Handlers;
+using AlphaOutcomeBot.Core.Entities;
+using AlphaOutcomeBot.Core.Interfaces.Repositories;
+using AlphaOutcomeBot.Shared.Enums;
 using Microsoft.Extensions.Logging;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -15,6 +18,8 @@ public class UpdateHandler
     private readonly ILogger<UpdateHandler> _logger;
     private readonly AdminHandler _adminHandler;
     private readonly BetStateService _betState;
+    private readonly IUserRepository _userRepository;
+    private readonly ITransactionRepository _transactionRepository;
 
     public UpdateHandler(
         ITelegramBotClient botClient,
@@ -23,6 +28,8 @@ public class UpdateHandler
         BetHandler betHandler,
         AdminHandler adminHandler,
         BetStateService betState,
+        IUserRepository userRepository,
+        ITransactionRepository transactionRepository,
         ILogger<UpdateHandler> logger)
     {
         _botClient = botClient;
@@ -31,6 +38,8 @@ public class UpdateHandler
         _betHandler = betHandler;
         _adminHandler = adminHandler;
         _betState = betState;
+        _userRepository = userRepository;
+        _transactionRepository = transactionRepository;
         _logger = logger;
     }
 
@@ -43,11 +52,50 @@ public class UpdateHandler
 
             else if (update.Type == UpdateType.CallbackQuery && update.CallbackQuery != null)
                 await HandleCallbackAsync(update.CallbackQuery, ct);
+
+            else if (update.Type == UpdateType.PreCheckoutQuery && update.PreCheckoutQuery != null)
+            {
+                await _botClient.AnswerPreCheckoutQueryAsync(update.PreCheckoutQuery.Id, cancellationToken: ct);
+            }
+            else if (update.Type == UpdateType.Message && update.Message?.SuccessfulPayment != null)
+            {
+                await HandleSuccessfulPayment(update.Message, ct);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Ошибка при обработке update");
         }
+    }
+
+    private async Task HandleSuccessfulPayment(Message message, CancellationToken ct)
+    {
+        var payment = message.SuccessfulPayment!;
+        var payload = payment.InvoicePayload;
+        var parts = payload.Split(':');
+        if (parts.Length != 2 || !long.TryParse(parts[0], out var userId) || !int.TryParse(parts[1], out var stars))
+            return;
+
+        var usdAmount = stars * 0.02m;
+        var user = await _userRepository.GetByIdAsync(userId);
+        if (user is null) return;
+
+        user.Balance += usdAmount;
+        await _userRepository.UpdateAsync(user);
+
+        await _transactionRepository.CreateAsync(new Transaction
+        {
+            UserId = userId,
+            Type = TransactionType.Deposit,
+            Amount = usdAmount,
+            Description = $"Пополнение через Stars ({stars})",
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _botClient.SendTextMessageAsync(
+            message.Chat.Id,
+            $"Баланс пополнен на ${usdAmount:F2} через Telegram Stars!",
+            cancellationToken: ct);
     }
 
     private async Task HandleMessageAsync(Message message, CancellationToken ct)

@@ -21,7 +21,7 @@ export default function App() {
 
   useEffect(() => {
     const initUser = async () => {
-      let id = 123456789
+      let id = null
       let tgUser = null
       try {
         WebApp.ready()
@@ -29,6 +29,7 @@ export default function App() {
         tgUser = WebApp.initDataUnsafe?.user
         if (tgUser) id = tgUser.id
       } catch {}
+      if (!id) id = 123456789
       setUserId(id)
 
       try {
@@ -45,7 +46,7 @@ export default function App() {
 
       try {
         const res = await usersApi.getUser(id)
-        setUserInfo(res.data)
+        setUserInfo({ ...res.data, photoUrl: tgUser?.photo_url || null })
       } catch {}
     }
     initUser()
