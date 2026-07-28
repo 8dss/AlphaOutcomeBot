@@ -70,7 +70,7 @@ export default function Account({ navigate, userId, userInfo, apiOk }) {
   const handleStarsDeposit = async () => {
     setStarsBusy(true)
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/payments/stars-invoice`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://alphaoutcomebot-production.up.railway.app'}/api/payments/stars-invoice`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, starsAmount: 10 })
