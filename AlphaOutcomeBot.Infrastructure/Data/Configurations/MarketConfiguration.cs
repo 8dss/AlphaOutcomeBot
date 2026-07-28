@@ -20,6 +20,9 @@ public class MarketConfiguration : IEntityTypeConfiguration<Market>
         builder.Property(m => m.Status)
             .HasConversion<string>();
 
+        builder.Property(m => m.LiquidityB)
+            .HasPrecision(18, 4);
+
         builder.HasMany(m => m.Outcomes)
             .WithOne(o => o.Market)
             .HasForeignKey(o => o.MarketId)

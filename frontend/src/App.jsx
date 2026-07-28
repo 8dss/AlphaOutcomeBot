@@ -25,13 +25,26 @@ export default function App() {
     try {
       WebApp.ready()
       WebApp.expand()
-      const tg = WebApp.initDataUnsafe?.user
-      if (tg) {
-        setTgUser(tg)
-        setUserId(tg.id)
-        return
+    } catch {}
+
+    let tg = null
+    try {
+      tg = WebApp?.initDataUnsafe?.user
+      if (!tg) tg = window?.Telegram?.WebApp?.initDataUnsafe?.user
+      if (!tg) {
+        const raw = WebApp?.initData || window?.Telegram?.WebApp?.initData
+        if (raw) {
+          const params = new URLSearchParams(raw)
+          const userStr = params.get('user')
+          if (userStr) tg = JSON.parse(userStr)
+        }
       }
     } catch {}
+    if (tg) {
+      setTgUser(tg)
+      setUserId(tg.id)
+      return
+    }
     setUserId(123456789)
   }, [])
 
