@@ -6,4 +6,5 @@ public interface IResolutionService
 {
     Task ResolveMarketAsync(Guid marketId, Guid winningOutcomeId);
     Task<List<Market>> GetExpiredMarketsAsync();
+    Task<(bool Resolved, string Message)> TryAutoResolveAsync(Market market);
 }

@@ -12,6 +12,7 @@ public class Market
     public DateTime ResolutionDate { get; set; }
     public Guid? WinningOutcomeId { get; set; }
     public decimal LiquidityB { get; set; } = 100m;
+    public string? OracleConfig { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Outcome> Outcomes { get; set; } = new List<Outcome>();

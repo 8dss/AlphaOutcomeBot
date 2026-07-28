@@ -26,22 +26,29 @@ public class MarketResolutionBackgroundService : BackgroundService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var resolutionService = scope.ServiceProvider.GetRequiredService<IResolutionService>();
-                var markets = await resolutionService.GetExpiredMarketsAsync();
-                foreach (var market in markets)
+                var marketService = scope.ServiceProvider.GetRequiredService<IMarketService>();
+
+                // 1. Try to resolve expired markets with oracles
+                var expired = await resolutionService.GetExpiredMarketsAsync();
+                foreach (var market in expired)
                 {
-                    try
-                    {
-                        var winningOutcome = market.Outcomes.OrderByDescending(o => o.TotalStaked).FirstOrDefault();
-                        if (winningOutcome != null)
-                        {
-                            await resolutionService.ResolveMarketAsync(market.Id, winningOutcome.Id);
-                            _logger.LogInformation("Auto-resolved market {MarketId} -> {OutcomeId}", market.Id, winningOutcome.Id);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Failed to resolve market {MarketId}", market.Id);
-                    }
+                    var (resolved, msg) = await resolutionService.TryAutoResolveAsync(market);
+                    if (resolved)
+                        _logger.LogInformation(msg);
+                    else
+                        _logger.LogWarning("Failed to auto-resolve {MarketId}: {Msg}", market.Id, msg);
+                }
+
+                // 2. For markets with oracle config that haven't expired yet, check early
+                var allOpen = await marketService.GetMarketsAsync(MarketStatus.Open);
+                foreach (var market in allOpen)
+                {
+                    if (string.IsNullOrEmpty(market.OracleConfig)) continue;
+                    var (resolved, msg) = await resolutionService.TryAutoResolveAsync(market);
+                    if (resolved)
+                        _logger.LogInformation("Early resolve: {Msg}", msg);
+                    else if (msg != "Not yet expired")
+                        _logger.LogWarning("Oracle check {MarketId}: {Msg}", market.Id, msg);
                 }
             }
             catch (Exception ex)

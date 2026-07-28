@@ -34,6 +34,12 @@ public static class DependencyInjection
         services.AddScoped<IAMMService, AMMService>();
         services.AddScoped<SeedService>();
 
+        services.AddHttpClient<IOracleService, CryptoOracleService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+            client.DefaultRequestHeaders.Add("Accept", "application/json");
+        });
+
         return services;
     }
 }

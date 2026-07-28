@@ -12,6 +12,7 @@ public class ResolutionService : IResolutionService
     private readonly IUserRepository _userRepository;
     private readonly ITransactionRepository _transactionRepository;
     private readonly INotificationService _notificationService;
+    private readonly IOracleService _oracleService;
 
     private const decimal CommissionRate = 0.05m;
 
@@ -26,13 +27,45 @@ public class ResolutionService : IResolutionService
         IBetRepository betRepository,
         IUserRepository userRepository,
         ITransactionRepository transactionRepository,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IOracleService oracleService)
     {
         _marketRepository = marketRepository;
         _betRepository = betRepository;
         _userRepository = userRepository;
         _transactionRepository = transactionRepository;
         _notificationService = notificationService;
+        _oracleService = oracleService;
+    }
+
+    public async Task<(bool Resolved, string Message)> TryAutoResolveAsync(Market market)
+    {
+        if (market.Status != MarketStatus.Open)
+            return (false, "Market not open");
+
+        if (market.ResolutionDate > DateTime.UtcNow)
+            return (false, "Not yet expired");
+
+        if (string.IsNullOrEmpty(market.OracleConfig))
+            return (false, "No oracle config, resolve manually");
+
+        var result = await _oracleService.CheckAsync(market);
+        if (!result.Success)
+            return (false, $"Oracle failed: {result.Error}");
+
+        if (result.YesWins == null)
+            return (false, "Oracle returned no result");
+
+        var yesOutcome = market.Outcomes.FirstOrDefault();
+        var noOutcome = market.Outcomes.Skip(1).FirstOrDefault();
+        if (yesOutcome == null || noOutcome == null)
+            return (false, "Invalid outcomes");
+
+        var winningId = result.YesWins.Value ? yesOutcome.Id : noOutcome.Id;
+        await ResolveMarketAsync(market.Id, winningId);
+
+        var outcomeName = result.YesWins.Value ? "Да" : "Нет";
+        return (true, $"Auto-resolved: {outcomeName} wins (price: ${result.CurrentPrice})");
     }
 
     public async Task ResolveMarketAsync(Guid marketId, Guid winningOutcomeId)
@@ -64,7 +97,7 @@ public class ResolutionService : IResolutionService
                     user.Balance += payout;
                     await _userRepository.UpdateAsync(user);
 
-                    await _transactionRepository.CreateAsync(new Core.Entities.Transaction
+                    await _transactionRepository.CreateAsync(new Transaction
                     {
                         UserId = bet.UserId,
                         Type = TransactionType.Payout,
@@ -87,12 +120,9 @@ public class ResolutionService : IResolutionService
             {
                 bet.Status = BetStatus.Lost;
 
-                var losingOutcome = market.Outcomes.First(o => o.Id == bet.OutcomeId);
-
                 await _notificationService.SendAsync(bet.UserId,
                     $"😔 Ты проиграл\n\n" +
                     $"Рынок: {market.Title}\n" +
-                    $"Твой исход: {losingOutcome.Title}\n" +
                     $"Победил: {winningOutcome.Title}\n" +
                     $"Списано: ${bet.Amount:F2}");
             }
