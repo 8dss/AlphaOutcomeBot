@@ -6,6 +6,8 @@ using AlphaOutcomeBot.Bot.Services;
 using AlphaOutcomeBot.Core.Interfaces.Services;
 using AlphaOutcomeBot.Core.Services;
 using AlphaOutcomeBot.Infrastructure;
+using AlphaOutcomeBot.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 using Telegram.Bot;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,11 +43,13 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173", "http://localhost:5000", "https://localhost:7235")
+        policy.AllowAnyOrigin()
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
 });
+
+builder.WebHost.UseUrls($"http://0.0.0.0:{Environment.GetEnvironmentVariable("PORT") ?? "5000"}");
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -90,6 +94,8 @@ app.MapControllers();
 
 using (var scope = app.Services.CreateScope())
 {
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
     var seeder = scope.ServiceProvider.GetRequiredService<SeedService>();
     await seeder.SeedAsync();
 }
