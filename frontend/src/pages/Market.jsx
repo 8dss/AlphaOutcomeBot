@@ -81,8 +81,8 @@ export default function Market({ marketId, navigate, userId }) {
 
     const handleBuy = async () => {
         const num = parseFloat(amount)
-        if (!num || num <= 0) { setError('Введи сумму'); return }
-        if (num > balance) { setError('Недостаточно средств'); return }
+        if (!num || num <= 0) { setError('Введите сумму покупки'); return }
+        if (num > balance) { setError('Недостаточно средств на балансе'); return }
         setBusy(true)
         try {
             const res = await ammApi.buy(userId, marketId, selectedOutcome.id, num)
@@ -95,8 +95,8 @@ export default function Market({ marketId, navigate, userId }) {
 
     const handleSell = async () => {
         const num = parseFloat(amount)
-        if (!num || num <= 0) { setError('Введи количество'); return }
-        if (!position || num > position.shares) { setError('Недостаточно акций'); return }
+        if (!num || num <= 0) { setError('Введите количество акций для продажи'); return }
+        if (!position || num > position.shares) { setError(`У вас только ${position?.shares.toFixed(3) || 0} акций`); return }
         setBusy(true)
         try {
             const res = await ammApi.sell(userId, marketId, selectedOutcome.id, num)
@@ -110,14 +110,15 @@ export default function Market({ marketId, navigate, userId }) {
         <div>
             <div style={{ padding: '16px', background: 'linear-gradient(180deg, var(--bg-card) 0%, transparent 100%)', borderBottom: '1px solid var(--border)' }}>
                 <button onClick={() => navigate('home')} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px', padding: 0, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    ← Назад
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+                    Назад
                 </button>
                 <div style={{ fontSize: '18px', fontWeight: '700', lineHeight: '1.4', marginBottom: '4px' }}>{market.title}</div>
                 <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '8px' }}>{market.description}</div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                     <CategoryBadge label={market.category} />
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>⏰ {new Date(market.resolutionDate).toLocaleDateString('ru')}</span>
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>🔵 B={market.liquidityB}</span>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{new Date(market.resolutionDate).toLocaleDateString('ru')}</span>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>B={market.liquidityB}</span>
                 </div>
             </div>
 
@@ -170,9 +171,9 @@ export default function Market({ marketId, navigate, userId }) {
                     <div className="card" style={{ padding: '12px 16px', marginBottom: '16px', borderColor: 'var(--primary)44' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div>
-                                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Твоя позиция</div>
+                                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Ваша позиция</div>
                                 <div style={{ fontSize: '14px', fontWeight: '700' }}>{position.shares.toFixed(3)} акций · {position.outcome?.title}</div>
-                                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Средняя: ${position.averageCost.toFixed(4)}</div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Средняя цена: ${position.averageCost.toFixed(4)}</div>
                             </div>
                         </div>
                     </div>
@@ -208,14 +209,14 @@ export default function Market({ marketId, navigate, userId }) {
                     )}
 
                     <input type="number" value={amount} onChange={e => mode === 'buy' ? handleAmountChange(e.target.value) : setAmount(e.target.value)}
-                        placeholder={mode === 'buy' ? 'Сумма в $...' : 'Количество акций...'}
+                        placeholder={mode === 'buy' ? 'Сумма в долларах' : 'Количество акций'}
                         style={{ width: '100%', background: 'var(--bg)', border: `1px solid ${error ? COLORS[1] : 'var(--border)'}`, borderRadius: '12px', padding: '14px 16px', color: 'var(--text)', fontSize: '16px', marginBottom: '12px', outline: 'none' }}
                     />
 
                     {mode === 'buy' && shares > 0 && (
-                        <div style={{ background: GLOWS[0], border: '1px solid #22c55e33', borderRadius: '10px', padding: '12px 14px', marginBottom: '8px', fontSize: '14px' }}>
+                        <div style={{ background: GLOWS[0], border: '1px solid #22c55e44', borderRadius: '10px', padding: '12px 14px', marginBottom: '8px', fontSize: '14px' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                <span style={{ color: 'var(--text-secondary)' }}>Акций</span>
+                                <span style={{ color: 'var(--text-secondary)' }}>Акций к получению</span>
                                 <span style={{ fontWeight: '700', color: COLORS[0] }}>{shares.toFixed(3)} шт.</span>
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
@@ -233,7 +234,7 @@ export default function Market({ marketId, navigate, userId }) {
                         color: 'white', cursor: busy ? 'not-allowed' : 'pointer',
                         fontWeight: '700', fontSize: '15px'
                     }}>
-                        {busy ? 'Загрузка...' : (mode === 'buy' ? `💰 Купить за $${parseFloat(amount) || 0}` : '💸 Продать')}
+                        {busy ? 'Загрузка...' : (mode === 'buy' ? `Купить за $${parseFloat(amount) || 0}` : 'Продать')}
                     </button>
                 </div>
             </div>
@@ -270,7 +271,7 @@ function TabBtn({ active, color, label, onClick }) {
             color: active ? 'white' : 'var(--text-secondary)',
             cursor: 'pointer', fontWeight: '700', fontSize: '14px'
         }}>
-            {active ? '🟢' : '⚪'} {label}
+            {label}
         </button>
     )
 }

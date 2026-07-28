@@ -19,6 +19,24 @@ public class UsersController : ControllerBase
         _uow = uow;
     }
 
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetUser(long id)
+    {
+        var user = await _uow.Users.GetByIdAsync(id);
+        if (user is null)
+        {
+            await _userService.GetBalanceAsync(id);
+            user = await _uow.Users.GetByIdAsync(id);
+        }
+        return Ok(new
+        {
+            id = user!.Id,
+            username = user.Username,
+            firstName = user.FirstName,
+            balance = user.Balance
+        });
+    }
+
     [HttpGet("{id}/balance")]
     public async Task<IActionResult> GetBalance(long id)
     {

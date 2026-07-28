@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import { usersApi, marketsApi } from '../api/client'
 import { Loader } from './Home'
 
-export default function Account({ navigate, userId }) {
+export default function Account({ navigate, userId, userInfo }) {
   const [balance, setBalance] = useState(0)
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -13,12 +13,13 @@ export default function Account({ navigate, userId }) {
     title: '',
     description: '',
     resolutionDate: '',
-    category: 'Crypto',
+    category: '',
     coinId: 'bitcoin',
     targetPrice: '',
     condition: 'above'
   })
   const [creating, setCreating] = useState(false)
+  const [errors, setErrors] = useState({})
 
   const loadData = async () => {
     try {
@@ -36,29 +37,43 @@ export default function Account({ navigate, userId }) {
 
   const handleDeposit = async () => {
     const amt = parseFloat(depositAmount)
-    if (!amt || amt <= 0) { toast.error('Введи сумму больше 0'); return }
+    if (!amt || amt <= 0) { toast.error('Введите сумму больше 0'); return }
     try {
       await usersApi.deposit(userId, amt)
-      toast.success(`Пополнено на $${amt.toFixed(2)}`)
+      toast.success(`Баланс пополнен на $${amt.toFixed(2)}`)
       setDepositAmount('')
       loadData()
     } catch (e) {
-      toast.error('Ошибка пополнения')
+      const msg = e.response?.data?.error || 'Ошибка пополнения баланса'
+      toast.error(msg)
     }
   }
 
-  const handleCreateMarket = async () => {
-    if (!createForm.title.trim() || !createForm.resolutionDate) {
-      toast.error('Заполни название и дату резолюции')
-      return
+  const validateForm = () => {
+    const errs = {}
+    if (!createForm.title.trim()) errs.title = 'Название рынка обязательно'
+    else if (createForm.title.trim().length < 3) errs.title = 'Название должно быть минимум 3 символа'
+
+    if (!createForm.resolutionDate) errs.resolutionDate = 'Дата резолюции обязательна'
+    else {
+      const d = new Date(createForm.resolutionDate)
+      if (d <= new Date()) errs.resolutionDate = 'Дата должна быть в будущем'
     }
+
+    if (!createForm.category) errs.category = 'Выберите категорию'
+
     const targetPrice = parseFloat(createForm.targetPrice)
-    if (!targetPrice || targetPrice <= 0) {
-      toast.error('Укажи корректную цену')
-      return
-    }
+    if (!targetPrice || targetPrice <= 0) errs.targetPrice = 'Укажите корректную целевую цену (больше 0)'
+
+    setErrors(errs)
+    return Object.keys(errs).length === 0
+  }
+
+  const handleCreateMarket = async () => {
+    if (!validateForm()) return
     setCreating(true)
     try {
+      const targetPrice = parseFloat(createForm.targetPrice)
       const oracleConfig = JSON.stringify({
         type: 'crypto_price',
         coinId: createForm.coinId,
@@ -72,71 +87,154 @@ export default function Account({ navigate, userId }) {
         category: createForm.category,
         oracleConfig
       })
-      toast.success('Рынок создан! Ожидает одобрения администратора.')
+      toast.success('Рынок создан и отправлен на проверку администратору')
       setCreateForm({
         title: '',
         description: '',
         resolutionDate: '',
-        category: 'Crypto',
+        category: '',
         coinId: 'bitcoin',
         targetPrice: '',
         condition: 'above'
       })
+      setErrors({})
       setShowCreate(false)
     } catch (e) {
-      toast.error(e.response?.data?.title || 'Ошибка создания рынка')
+      const msg = e.response?.data?.title || e.response?.data?.error || 'Не удалось создать рынок. Проверьте заполненные поля.'
+      toast.error(msg)
     } finally {
       setCreating(false)
     }
   }
 
   const inputStyle = {
-    padding: '12px 14px', borderRadius: '12px',
+    padding: '12px 14px', borderRadius: '10px',
     border: '1px solid var(--border)', background: 'var(--bg-card)',
-    color: 'var(--text)', fontSize: '15px', outline: 'none', width: '100%',
+    color: 'var(--text)', fontSize: '14px', outline: 'none', width: '100%',
     boxSizing: 'border-box'
   }
 
+  const inputErrorStyle = { ...inputStyle, border: '1px solid var(--danger)' }
+
+  const Field = ({ label, children, error }) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>{label}</label>
+      {children}
+      {error && <span style={{ fontSize: '12px', color: 'var(--danger)' }}>{error}</span>}
+    </div>
+  )
+
   if (loading) return <Loader />
+
+  const displayName = userInfo?.firstName || userInfo?.username || `ID ${userId}`
+  const displayUsername = userInfo?.username ? `@${userInfo.username}` : ''
 
   return (
     <div>
       <div style={{ padding: '20px 16px 12px', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          Мой аккаунт
-        </div>
-        <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-          ID: {userId}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+          <div style={{
+            width: '44px', height: '44px', borderRadius: '50%',
+            background: 'var(--primary-glow)', border: '2px solid var(--primary)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontWeight: '700', fontSize: '18px', color: 'var(--primary)'
+          }}>
+            {displayName.charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <div style={{ fontSize: '16px', fontWeight: '700' }}>{displayName}</div>
+            <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+              {displayUsername || `ID: ${userId}`}
+            </div>
+          </div>
         </div>
       </div>
 
       <div style={{ padding: '20px 16px', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Баланс</div>
+        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.3px' }}>Баланс</div>
         <div style={{ fontSize: '36px', fontWeight: '800', letterSpacing: '-1px' }}>${balance?.toFixed(2)}</div>
       </div>
 
       <div style={{ padding: '16px', borderBottom: '1px solid var(--border)' }}>
-        <button onClick={() => setShowCreate(!showCreate)} className="btn-primary" style={{ width: '100%', marginBottom: showCreate ? '16px' : 0 }}>
-          {showCreate ? '✕ Закрыть' : '➕ Создать рынок'}
+        <div style={{ fontSize: '13px', fontWeight: '700', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.3px', color: 'var(--text-secondary)' }}>Пополнить баланс</div>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <input
+            type="number"
+            value={depositAmount}
+            onChange={e => setDepositAmount(e.target.value)}
+            placeholder="Сумма в долларах"
+            style={inputStyle}
+          />
+          <button onClick={handleDeposit} className="btn-primary" style={{ width: 'auto', padding: '12px 20px', borderRadius: '10px' }}>
+            Пополнить
+          </button>
+        </div>
+      </div>
+
+      <div style={{ padding: '16px', borderBottom: '1px solid var(--border)' }}>
+        <button onClick={() => { setShowCreate(!showCreate); setErrors({}) }} className="btn-primary" style={{ width: '100%', marginBottom: showCreate ? '16px' : 0 }}>
+          {showCreate ? 'Закрыть' : 'Создать рынок'}
         </button>
         {showCreate && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <input type="text" value={createForm.title} onChange={e => setCreateForm(p => ({ ...p, title: e.target.value }))} placeholder="Название рынка" style={inputStyle} />
-            <input type="text" value={createForm.description} onChange={e => setCreateForm(p => ({ ...p, description: e.target.value }))} placeholder="Описание" style={inputStyle} />
-            <input type="date" value={createForm.resolutionDate} onChange={e => setCreateForm(p => ({ ...p, resolutionDate: e.target.value }))} style={inputStyle} />
-            <select value={createForm.coinId} onChange={e => setCreateForm(p => ({ ...p, coinId: e.target.value }))} style={inputStyle}>
-              <option value="bitcoin">Bitcoin (BTC)</option>
-              <option value="ethereum">Ethereum (ETH)</option>
-              <option value="solana">Solana (SOL)</option>
-              <option value="tron">TRON (TRX)</option>
-              <option value="toncoin">TON</option>
-              <option value="ripple">XRP</option>
-            </select>
-            <input type="number" value={createForm.targetPrice} onChange={e => setCreateForm(p => ({ ...p, targetPrice: e.target.value }))} placeholder="Целевая цена ($)" style={inputStyle} />
-            <select value={createForm.condition} onChange={e => setCreateForm(p => ({ ...p, condition: e.target.value }))} style={inputStyle}>
-              <option value="above">Выше цены</option>
-              <option value="below">Ниже цены</option>
-            </select>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+              Создание нового рынка для крипто-ставок. Рынок появится после проверки администратором.
+            </div>
+            <Field label="Категория" error={errors.category}>
+              <select value={createForm.category} onChange={e => setCreateForm(p => ({ ...p, category: e.target.value }))} style={errors.category ? inputErrorStyle : inputStyle}>
+                <option value="">-- Выберите категорию --</option>
+                <option value="Crypto">Криптовалюты</option>
+                <option value="Sports">Спорт</option>
+                <option value="Politics">Политика</option>
+                <option value="Finance">Финансы</option>
+                <option value="Entertainment">Развлечения</option>
+                <option value="Technology">Технологии</option>
+                <option value="Other">Другое</option>
+              </select>
+            </Field>
+            <Field label="Название рынка" error={errors.title}>
+              <input type="text" value={createForm.title} onChange={e => setCreateForm(p => ({ ...p, title: e.target.value }))} placeholder="Например: Биткоин превысит $100 000 до 31 декабря" style={errors.title ? inputErrorStyle : inputStyle} />
+            </Field>
+            <Field label="Описание">
+              <input type="text" value={createForm.description} onChange={e => setCreateForm(p => ({ ...p, description: e.target.value }))} placeholder="Подробности рынка (необязательно)" style={inputStyle} />
+            </Field>
+            <Field label="Дата истечения (резолюции)" error={errors.resolutionDate}>
+              <input type="date" value={createForm.resolutionDate} onChange={e => setCreateForm(p => ({ ...p, resolutionDate: e.target.value }))} style={errors.resolutionDate ? inputErrorStyle : inputStyle} />
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Дата, когда рынок будет автоматически разрешён</span>
+            </Field>
+            {createForm.category === 'Crypto' && (
+              <>
+                <Field label="Криптовалюта">
+                  <select value={createForm.coinId} onChange={e => setCreateForm(p => ({ ...p, coinId: e.target.value }))} style={inputStyle}>
+                    <option value="bitcoin">Bitcoin (BTC)</option>
+                    <option value="ethereum">Ethereum (ETH)</option>
+                    <option value="solana">Solana (SOL)</option>
+                    <option value="tron">TRON (TRX)</option>
+                    <option value="toncoin">TON</option>
+                    <option value="ripple">XRP</option>
+                  </select>
+                </Field>
+                <Field label="Целевая цена (в USD)" error={errors.targetPrice}>
+                  <input type="number" value={createForm.targetPrice} onChange={e => setCreateForm(p => ({ ...p, targetPrice: e.target.value }))} placeholder="Например: 100000" style={errors.targetPrice ? inputErrorStyle : inputStyle} />
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Цена, относительно которой оценивается исход. Если цена Bitcoin будет выше/ниже этой суммы на дату истечения</span>
+                </Field>
+                <Field label="Условие">
+                  <select value={createForm.condition} onChange={e => setCreateForm(p => ({ ...p, condition: e.target.value }))} style={inputStyle}>
+                    <option value="above">Выше целевой цены</option>
+                    <option value="below">Ниже целевой цены</option>
+                  </select>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>При каком условии исход "Да" считается выигрышным</span>
+                </Field>
+                <div style={{ background: 'var(--primary-glow)', border: '1px solid var(--primary)44', borderRadius: '10px', padding: '12px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                  Итог: Если цена {createForm.coinId === 'bitcoin' ? 'Bitcoin' : createForm.coinId} будет <strong>{createForm.condition === 'above' ? 'выше' : 'ниже'}</strong> ${parseFloat(createForm.targetPrice) || 0} на дату истечения, исход "Да" побеждает.
+                </div>
+              </>
+            )}
+            {createForm.category && createForm.category !== 'Crypto' && (
+              <div style={{ background: 'var(--danger-glow)', border: '1px solid var(--danger)44', borderRadius: '10px', padding: '12px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+                Для категории "{createForm.category}" разрешение пока выполняется вручную администратором. Автоматическое разрешение через оракул доступно только для криптовалют.
+              </div>
+            )}
             <button onClick={handleCreateMarket} disabled={creating} className="btn-primary" style={{ width: '100%' }}>
               {creating ? 'Создание...' : 'Создать рынок'}
             </button>
@@ -144,34 +242,13 @@ export default function Account({ navigate, userId }) {
         )}
       </div>
 
-      <div style={{ padding: '16px', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ fontSize: '13px', fontWeight: '700', marginBottom: '12px' }}>Пополнить баланс</div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <input
-            type="number"
-            value={depositAmount}
-            onChange={e => setDepositAmount(e.target.value)}
-            placeholder="Сумма..."
-            style={{
-              flex: 1, padding: '12px 14px', borderRadius: '12px',
-              border: '1px solid var(--border)', background: 'var(--bg-card)',
-              color: 'var(--text)', fontSize: '15px', outline: 'none'
-            }}
-          />
-          <button onClick={handleDeposit} className="btn-primary" style={{ width: 'auto', padding: '12px 20px', borderRadius: '12px' }}>
-            Пополнить
-          </button>
-        </div>
-      </div>
-
       <div style={{ padding: '16px' }}>
-        <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' }}>
+        <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '12px' }}>
           История операций
         </div>
         {transactions.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)' }}>
-            <div style={{ fontSize: '32px', marginBottom: '8px' }}>📭</div>
-            <div>Операций пока нет</div>
+          <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)', fontSize: '14px' }}>
+            Операций пока нет
           </div>
         ) : (
           transactions.map(tx => (

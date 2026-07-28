@@ -43,6 +43,7 @@ export const betsApi = {
 }
 
 export const usersApi = {
+  getUser: (userId) => client.get(`/api/users/${userId}`),
   getBalance: (userId) => client.get(`/api/users/${userId}/balance`),
   getBets: (userId) => client.get(`/api/users/${userId}/bets`),
   getUserMarkets: (userId) => client.get(`/api/users/${userId}/markets`),

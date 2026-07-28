@@ -5,6 +5,7 @@ import Home from './pages/Home'
 import Market from './pages/Market'
 import Portfolio from './pages/Portfolio'
 import Account from './pages/Account'
+import { usersApi } from './api/client'
 import './index.css'
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
   const [selectedMarketId, setSelectedMarketId] = useState(null)
   const [selectedBetId, setSelectedBetId] = useState(null)
   const [userId, setUserId] = useState(null)
+  const [userInfo, setUserInfo] = useState(null)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', 'dark')
@@ -20,19 +22,30 @@ export default function App() {
   useEffect(() => {
     const initUser = async () => {
       let id = 123456789
+      let tgUser = null
       try {
         WebApp.ready()
         WebApp.expand()
-        const user = WebApp.initDataUnsafe?.user
-        if (user) id = user.id
+        tgUser = WebApp.initDataUnsafe?.user
+        if (tgUser) id = tgUser.id
       } catch {}
       setUserId(id)
+
       try {
         await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/users`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ telegramId: id, username: `user_${id}`, firstName: `User_${id}` })
+          body: JSON.stringify({
+            telegramId: id,
+            username: tgUser?.username || `user_${id}`,
+            firstName: tgUser?.first_name || `User_${id}`
+          })
         })
+      } catch {}
+
+      try {
+        const res = await usersApi.getUser(id)
+        setUserInfo(res.data)
       } catch {}
     }
     initUser()
@@ -64,7 +77,7 @@ export default function App() {
       {page === 'home' && <Home navigate={navigate} userId={userId} />}
       {page === 'market' && <Market marketId={selectedMarketId} navigate={navigate} userId={userId} />}
       {page === 'portfolio' && <Portfolio navigate={navigate} userId={userId} />}
-      {page === 'account' && <Account navigate={navigate} userId={userId} />}
+      {page === 'account' && <Account navigate={navigate} userId={userId} userInfo={userInfo} />}
 
       <nav style={{
         position: 'fixed', bottom: 0, left: '50%',
@@ -77,15 +90,36 @@ export default function App() {
         padding: '6px 0 10px',
         zIndex: 50
       }}>
-        <NavBtn active={page === 'home'} onClick={() => navigate('home')} icon="🔥" label="Рынки" />
-        <NavBtn active={page === 'portfolio'} onClick={() => navigate('portfolio')} icon="💼" label="Портфель" />
-        <NavBtn active={page === 'account'} onClick={() => navigate('account')} icon="👤" label="Аккаунт" />
+        <NavBtn active={page === 'home'} onClick={() => navigate('home')} label="Рынки" />
+        <NavBtn active={page === 'portfolio'} onClick={() => navigate('portfolio')} label="Портфель" />
+        <NavBtn active={page === 'account'} onClick={() => navigate('account')} label="Аккаунт" />
       </nav>
     </div>
   )
 }
 
-function NavBtn({ active, onClick, icon, label }) {
+function NavIcon({ type }) {
+  const color = 'var(--text-secondary)'
+  if (type === 'markets') return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
+    </svg>
+  )
+  if (type === 'portfolio') return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" />
+    </svg>
+  )
+  if (type === 'account') return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 4-7 8-7s8 3 8 7" />
+    </svg>
+  )
+  return null
+}
+
+function NavBtn({ active, onClick, label }) {
+  const type = label === 'Рынки' ? 'markets' : label === 'Портфель' ? 'portfolio' : 'account'
   return (
     <button onClick={onClick} style={{
       flex: 1, background: 'none', border: 'none',
@@ -93,7 +127,7 @@ function NavBtn({ active, onClick, icon, label }) {
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', gap: '2px'
     }}>
-      <span style={{ fontSize: '20px' }}>{icon}</span>
+      <NavIcon type={type} />
       <span style={{
         fontSize: '10px', fontWeight: '600',
         color: active ? 'var(--primary)' : 'var(--text-secondary)'

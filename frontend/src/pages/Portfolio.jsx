@@ -75,8 +75,7 @@ export default function Portfolio({ navigate, userId }) {
                 {tab === 'positions' && (
                     positionsWithPL.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)' }}>
-                            <div style={{ fontSize: '32px', marginBottom: '8px' }}>📭</div>
-                            <div>Нет активных позиций</div>
+                            <div style={{ marginBottom: '8px', fontSize: '14px' }}>Нет активных позиций</div>
                             <button onClick={() => navigate('home')} className="btn-primary" style={{ marginTop: '16px', width: 'auto', padding: '12px 24px', display: 'inline-block' }}>
                                 Купить акции
                             </button>
@@ -106,8 +105,7 @@ export default function Portfolio({ navigate, userId }) {
                 {tab === 'bets' && (
                     bets.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)' }}>
-                            <div style={{ fontSize: '32px', marginBottom: '8px' }}>📭</div>
-                            <div>Ставок пока нет</div>
+                            <div style={{ marginBottom: '8px', fontSize: '14px' }}>Ставок пока нет</div>
                         </div>
                     ) : (
                         bets.map(bet => {

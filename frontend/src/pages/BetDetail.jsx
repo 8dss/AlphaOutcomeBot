@@ -24,10 +24,10 @@ export default function BetDetail({ betId, navigate, userId }) {
     if (!bet) return null
 
     const statusConfig = {
-        0: { label: 'Активна', color: 'var(--primary)', bg: 'var(--primary-glow)', icon: '🟡' },
-        1: { label: 'Выиграл', color: 'var(--success)', bg: 'var(--success-glow)', icon: '✅' },
-        2: { label: 'Проиграл', color: 'var(--danger)', bg: 'var(--danger-glow)', icon: '❌' },
-        3: { label: 'Возврат', color: 'var(--text-secondary)', bg: 'transparent', icon: '↩️' }
+        0: { label: 'Активна', color: 'var(--primary)', bg: 'var(--primary-glow)' },
+        1: { label: 'Выиграл', color: 'var(--success)', bg: 'var(--success-glow)' },
+        2: { label: 'Проиграл', color: 'var(--danger)', bg: 'var(--danger-glow)' },
+        3: { label: 'Возврат', color: 'var(--text-secondary)', bg: 'transparent' }
     }
 
     const cfg = statusConfig[bet.status] || statusConfig[0]
@@ -36,7 +36,6 @@ export default function BetDetail({ betId, navigate, userId }) {
 
     return (
         <div>
-            {/* хедер */}
             <div style={{
                 padding: '20px 16px 16px',
                 background: 'linear-gradient(180deg, #1a1040 0%, var(--bg) 100%)',
@@ -45,9 +44,11 @@ export default function BetDetail({ betId, navigate, userId }) {
                 <button onClick={() => navigate('portfolio')} style={{
                     background: 'none', border: 'none',
                     color: 'var(--text-secondary)', cursor: 'pointer',
-                    fontSize: '13px', padding: 0, marginBottom: '12px'
+                    fontSize: '13px', padding: 0, marginBottom: '12px',
+                    display: 'flex', alignItems: 'center', gap: '4px'
                 }}>
-                    ← Назад
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+                    Назад
                 </button>
                 <div style={{ fontSize: '20px', fontWeight: '800', marginBottom: '4px' }}>
                     Детали ставки
@@ -58,22 +59,16 @@ export default function BetDetail({ betId, navigate, userId }) {
             </div>
 
             <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {/* статус */}
                 <div style={{
                     background: cfg.bg,
-                    border: `1px solid ${cfg.color}33`,
+                    border: `1px solid ${cfg.color}44`,
                     borderRadius: '16px',
                     padding: '16px',
-                    display: 'flex', alignItems: 'center', gap: '12px'
                 }}>
-                    <span style={{ fontSize: '32px' }}>{cfg.icon}</span>
-                    <div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '2px' }}>Статус ставки</div>
-                        <div style={{ fontSize: '18px', fontWeight: '700', color: cfg.color }}>{cfg.label}</div>
-                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '2px' }}>Статус ставки</div>
+                    <div style={{ fontSize: '18px', fontWeight: '700', color: cfg.color }}>{cfg.label}</div>
                 </div>
 
-                {/* рынок */}
                 <div style={{
                     background: 'var(--bg-card)',
                     border: '1px solid var(--border)',
@@ -87,7 +82,6 @@ export default function BetDetail({ betId, navigate, userId }) {
                         {bet.market?.title}
                     </div>
 
-                    {/* прогресс бар */}
                     <div style={{ display: 'flex', borderRadius: '6px', overflow: 'hidden', height: '6px', marginBottom: '8px', background: 'var(--border)' }}>
                         {bet.market?.outcomes?.map((outcome, i) => {
                             const pct = total > 0 ? (outcome.totalStaked / total * 100) : (100 / bet.market.outcomes.length)
@@ -107,7 +101,7 @@ export default function BetDetail({ betId, navigate, userId }) {
                                     border: `1px solid ${isMyOutcome ? colors[i % colors.length] : 'var(--border)'}`,
                                 }}>
                                     <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '2px' }}>
-                                        {outcome.title} {isMyOutcome ? '👈' : ''}
+                                        {outcome.title} {isMyOutcome ? '(ваш выбор)' : ''}
                                     </div>
                                     <div style={{ fontSize: '15px', fontWeight: '700', color: colors[i % colors.length] }}>
                                         {pct.toFixed(1)}%
@@ -118,7 +112,6 @@ export default function BetDetail({ betId, navigate, userId }) {
                     </div>
                 </div>
 
-                {/* детали ставки */}
                 <div style={{
                     background: 'var(--bg-card)',
                     border: '1px solid var(--border)',
@@ -147,7 +140,6 @@ export default function BetDetail({ betId, navigate, userId }) {
                     ))}
                 </div>
 
-                {/* кнопка перейти к рынку */}
                 <button onClick={() => navigate('market', bet.marketId)} style={{
                     width: '100%', padding: '15px',
                     background: 'var(--primary-glow)',
@@ -157,7 +149,7 @@ export default function BetDetail({ betId, navigate, userId }) {
                     cursor: 'pointer', fontWeight: '700',
                     fontSize: '15px'
                 }}>
-                    Перейти к рынку →
+                    Перейти к рынку
                 </button>
             </div>
         </div>

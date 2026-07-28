@@ -80,7 +80,7 @@ export default function Home({ navigate, userId }) {
 
             <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '12px', padding: '10px 14px' }}>
-                    <span style={{ color: 'var(--text-secondary)', fontSize: '16px' }}>🔍</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
                     <input type="text" value={search} onChange={e => setSearch(e.target.value)}
                         placeholder="Поиск рынков..."
                         style={{ flex: 1, background: 'none', border: 'none', color: 'var(--text)', fontSize: '14px', outline: 'none' }} />
