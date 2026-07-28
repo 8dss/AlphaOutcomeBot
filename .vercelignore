@@ -1,0 +1,10 @@
+.vs
+.vscode
+.git
+**/bin
+**/obj
+*.sln
+*.csproj
+*.cs
+AlphaOutcomeBot.*
+AlphaOutcomeBot.sln
