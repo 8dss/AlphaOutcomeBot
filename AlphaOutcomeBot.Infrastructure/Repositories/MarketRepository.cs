@@ -47,6 +47,10 @@ public class MarketRepository : IMarketRepository
             .OrderBy(m => m.ResolutionDate)
             .ToListAsync();
 
+    public async Task<bool> HasActivityAsync(Guid marketId)
+        => await _context.Bets.AnyAsync(b => b.MarketId == marketId)
+           || await _context.UserPositions.AnyAsync(p => p.MarketId == marketId);
+
     public async Task AddAsync(Market market)
     {
         _context.Markets.Add(market);

@@ -13,4 +13,5 @@ public interface IMarketRepository
     Task<Market> CreateAsync(Market market);
     Task UpdateAsync(Market market);
     Task DeleteAsync(Market market);
+    Task<bool> HasActivityAsync(Guid marketId);
 }

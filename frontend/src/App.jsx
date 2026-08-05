@@ -54,7 +54,7 @@ export default function App() {
       const id = userId
       const user = tgUser
       try {
-        await fetch(`${import.meta.env.VITE_API_URL || 'https://alphaoutcomebot-production.up.railway.app'}/api/users`, {
+        await fetch(`${import.meta.env.VITE_API_URL || 'https://announces-bug-neck-unfortunately.trycloudflare.com'}/api/users`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

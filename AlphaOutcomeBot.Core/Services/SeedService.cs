@@ -75,15 +75,15 @@ public class SeedService
         var all = await _uow.Markets.GetAllAsync();
         foreach (var market in all.Where(m => oldTitles.Contains(m.Title)))
         {
-            try
+            // рынки со ставками/позициями удалять нельзя — пропускаем
+            if (await _uow.Markets.HasActivityAsync(market.Id))
             {
-                await _uow.Markets.DeleteAsync(market);
-                Console.WriteLine($"Removed old seed market: {market.Title}");
+                Console.WriteLine($"Keep old seed market (has activity): {market.Title}");
+                continue;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Skip old seed market {market.Title}: {ex.Message}");
-            }
+
+            await _uow.Markets.DeleteAsync(market);
+            Console.WriteLine($"Removed old seed market: {market.Title}");
         }
     }
 

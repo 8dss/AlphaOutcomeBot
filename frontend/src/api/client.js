@@ -1,7 +1,7 @@
 import axios from 'axios'
 import WebApp from '@twa-dev/sdk'
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://alphaoutcomebot-production.up.railway.app'
+const API_URL = import.meta.env.VITE_API_URL || 'https://announces-bug-neck-unfortunately.trycloudflare.com'
 
 const client = axios.create({
   baseURL: API_URL,
