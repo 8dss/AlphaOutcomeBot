@@ -20,7 +20,11 @@ export default function MarketCard({ market, onClick, resolved, prices }) {
                 <div style={{ fontSize: '15px', fontWeight: '600', lineHeight: '1.4', flex: 1, marginRight: '8px' }}>
                     {market.title}
                 </div>
-                {resolved && (
+                {resolved && market.status === 'ResolutionFailed' ? (
+                    <div style={{ fontSize: '11px', fontWeight: '700', background: 'var(--danger-glow)', color: 'var(--danger)', padding: '3px 8px', borderRadius: '20px', whiteSpace: 'nowrap' }}>
+                        Ошибка расчёта
+                    </div>
+                ) : resolved && (
                     <div style={{ fontSize: '11px', fontWeight: '700', background: 'var(--success-glow)', color: 'var(--success)', padding: '3px 8px', borderRadius: '20px', whiteSpace: 'nowrap' }}>
                         Завершён
                     </div>

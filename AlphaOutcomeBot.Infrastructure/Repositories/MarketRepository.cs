@@ -37,6 +37,16 @@ public class MarketRepository : IMarketRepository
             .Distinct()
             .ToListAsync();
 
+    public async Task<List<Market>> GetPendingResolutionAsync(DateTime now)
+        => await _context.Markets
+            .Include(m => m.Outcomes)
+            .Where(m => (m.Status == MarketStatus.Open
+                         || m.Status == MarketStatus.ResolutionPending
+                         || m.Status == MarketStatus.ResolutionFailed)
+                        && m.ResolutionDate <= now)
+            .OrderBy(m => m.ResolutionDate)
+            .ToListAsync();
+
     public async Task AddAsync(Market market)
     {
         _context.Markets.Add(market);

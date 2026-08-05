@@ -84,6 +84,9 @@ namespace AlphaOutcomeBot.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<DateTime?>("LastResolutionAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<decimal>("LiquidityB")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
@@ -91,7 +94,16 @@ namespace AlphaOutcomeBot.Infrastructure.Migrations
                     b.Property<string>("OracleConfig")
                         .HasColumnType("text");
 
+                    b.Property<string>("RawEvidence")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ResolutionAttempts")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("ResolutionDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ResolvedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")

@@ -20,6 +20,8 @@ public class MarketConfiguration : IEntityTypeConfiguration<Market>
         builder.Property(m => m.Status)
             .HasConversion<string>();
 
+        builder.Property(m => m.RawEvidence);
+
         builder.Property(m => m.LiquidityB)
             .HasPrecision(18, 4);
 

@@ -29,7 +29,7 @@ public class TradingSimulationService : BackgroundService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var resolutionService = scope.ServiceProvider.GetRequiredService<IResolutionService>();
-                var markets = await resolutionService.GetExpiredMarketsAsync();
+                var markets = await resolutionService.GetPendingResolutionAsync();
                 var expiredIds = markets.Select(m => m.Id).ToHashSet();
 
                 var marketService = scope.ServiceProvider.GetRequiredService<IMarketService>();

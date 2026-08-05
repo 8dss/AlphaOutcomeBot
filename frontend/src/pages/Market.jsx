@@ -167,6 +167,24 @@ export default function Market({ marketId, navigate, userId }) {
                     </div>
                 )}
 
+                {market.status === 'Resolved' && market.rawEvidence && (
+                    <div className="card" style={{ padding: '16px', marginBottom: '16px' }}>
+                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                            Данные расчёта (oracle)
+                        </div>
+                        <pre style={{ fontSize: '12px', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', wordBreak: 'break-all', margin: 0, lineHeight: '1.6' }}>
+                            {(() => {
+                                try {
+                                    const ev = JSON.parse(market.rawEvidence)
+                                    return `Источник: ${ev.source}\n` +
+                                        `Цена на момент расчёта: $${ev.closePrice}\n` +
+                                        `Условие: ${ev.condition} $${ev.targetPrice}`
+                                } catch { return market.rawEvidence }
+                            })()}
+                        </pre>
+                    </div>
+                )}
+
                 {position && (
                     <div className="card" style={{ padding: '12px 16px', marginBottom: '16px', borderColor: 'var(--primary)44' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

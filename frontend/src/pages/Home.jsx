@@ -26,9 +26,10 @@ export default function Home({ navigate, userId }) {
 
     const loadData = async () => {
         try {
-            const [activeRes, resolvedRes, balanceRes, userMarketsRes, catRes] = await Promise.all([
+            const [activeRes, resolvedRes, failedRes, balanceRes, userMarketsRes, catRes] = await Promise.all([
                 marketsApi.getAll('Open'),
                 marketsApi.getAll('Resolved'),
+                marketsApi.getAll('ResolutionFailed'),
                 userId ? usersApi.getBalance(userId) : Promise.resolve({ data: { balance: 0 } }),
                 userId ? usersApi.getUserMarkets(userId) : Promise.resolve({ data: [] }),
                 marketsApi.getCategories()
@@ -41,9 +42,10 @@ export default function Home({ navigate, userId }) {
                 new Date(m.resolutionDate) <= now && userMarketIds.includes(m.id)
             )
             const resolved = resolvedRes.data.filter(m => userMarketIds.includes(m.id))
+            const failed = failedRes.data.filter(m => userMarketIds.includes(m.id))
 
             setActiveMarkets(active)
-            setResolvedMarkets([...expired, ...resolved])
+            setResolvedMarkets([...expired, ...resolved, ...failed])
             setBalance(balanceRes.data.balance)
             setCategories(['all', ...catRes.data])
             loadPrices([...active, ...expired, ...resolved])

@@ -14,6 +14,10 @@ public class Market
     public decimal LiquidityB { get; set; } = 100m;
     public string? OracleConfig { get; set; }
     public long? CreatorUserId { get; set; }
+    public string? RawEvidence { get; set; }
+    public DateTime? ResolvedAt { get; set; }
+    public DateTime? LastResolutionAttemptAt { get; set; }
+    public int ResolutionAttempts { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Outcome> Outcomes { get; set; } = new List<Outcome>();

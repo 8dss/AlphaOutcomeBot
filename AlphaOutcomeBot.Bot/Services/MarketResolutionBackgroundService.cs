@@ -1,5 +1,4 @@
 using AlphaOutcomeBot.Core.Interfaces.Services;
-using AlphaOutcomeBot.Shared.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -26,29 +25,17 @@ public class MarketResolutionBackgroundService : BackgroundService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var resolutionService = scope.ServiceProvider.GetRequiredService<IResolutionService>();
-                var marketService = scope.ServiceProvider.GetRequiredService<IMarketService>();
 
-                // 1. Try to resolve expired markets with oracles
-                var expired = await resolutionService.GetExpiredMarketsAsync();
-                foreach (var market in expired)
+                // Ретро-резолвинг: подхватывает все просроченные рынки,
+                // включая упавшие (ResolutionFailed) и брошенные после рестарта (ResolutionPending)
+                var pending = await resolutionService.GetPendingResolutionAsync();
+                foreach (var market in pending)
                 {
                     var (resolved, msg) = await resolutionService.TryAutoResolveAsync(market);
                     if (resolved)
-                        _logger.LogInformation(msg);
+                        _logger.LogInformation("Auto-resolved market {MarketId}: {Msg}", market.Id, msg);
                     else
-                        _logger.LogWarning("Failed to auto-resolve {MarketId}: {Msg}", market.Id, msg);
-                }
-
-                // 2. For markets with oracle config that haven't expired yet, check early
-                var allOpen = await marketService.GetMarketsAsync(MarketStatus.Open);
-                foreach (var market in allOpen)
-                {
-                    if (string.IsNullOrEmpty(market.OracleConfig)) continue;
-                    var (resolved, msg) = await resolutionService.TryAutoResolveAsync(market);
-                    if (resolved)
-                        _logger.LogInformation("Early resolve: {Msg}", msg);
-                    else if (msg != "Not yet expired")
-                        _logger.LogWarning("Oracle check {MarketId}: {Msg}", market.Id, msg);
+                        _logger.LogWarning("Auto-resolve {MarketId}: {Msg}", market.Id, msg);
                 }
             }
             catch (Exception ex)

@@ -5,5 +5,7 @@ public enum MarketStatus
     Pending,
     Open,
     Closed,
-    Resolved
+    Resolved,
+    ResolutionPending,
+    ResolutionFailed
 }
