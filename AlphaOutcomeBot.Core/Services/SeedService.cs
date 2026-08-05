@@ -9,6 +9,43 @@ public class SeedService
 {
     private readonly IUnitOfWork _uow;
 
+    private static readonly (string Title, string Desc, string Category, DateTime Date, decimal B, string? Oracle)[] SeedMarkets =
+    {
+        ("BTC выше $120k через 24 часа?", "Будет ли Bitcoin выше $120,000 через 24 часа от старта?", "Crypto",
+            DateTime.UtcNow.AddHours(24), 300m,
+            @"{""type"":""crypto_price"",""coinId"":""bitcoin"",""targetPrice"":120000,""condition"":""above""}"),
+
+        ("ETH выше $4,200 через 24 часа?", "Будет ли Ethereum выше $4,200 через 24 часа от старта?", "Crypto",
+            DateTime.UtcNow.AddHours(24), 200m,
+            @"{""type"":""crypto_price"",""coinId"":""ethereum"",""targetPrice"":4200,""condition"":""above""}"),
+
+        ("SOL выше $260 к концу недели?", "Будет ли Solana выше $260 к концу недели?", "Crypto",
+            DateTime.UtcNow.AddDays(6), 250m,
+            @"{""type"":""crypto_price"",""coinId"":""solana"",""targetPrice"":260,""condition"":""above""}"),
+
+        ("BTC выше $118k через 72 часа?", "Будет ли Bitcoin выше $118,000 через 72 часа от старта?", "Crypto",
+            DateTime.UtcNow.AddHours(72), 350m,
+            @"{""type"":""crypto_price"",""coinId"":""bitcoin"",""targetPrice"":118000,""condition"":""above""}"),
+
+        ("ADA ниже $2 через неделю?", "Будет ли Cardano ниже $2 через неделю?", "Crypto",
+            DateTime.UtcNow.AddDays(7), 150m,
+            @"{""type"":""crypto_price"",""coinId"":""cardano"",""targetPrice"":2,""condition"":""below""}"),
+
+        ("XRP выше $3 к концу месяца?", "Будет ли XRP выше $3 к концу месяца?", "Crypto",
+            DateTime.UtcNow.AddDays(25), 180m,
+            @"{""type"":""crypto_price"",""coinId"":""ripple"",""targetPrice"":3,""condition"":""above""}"),
+
+        ("BTC выше $115k к 1 сентября?", "Будет ли Bitcoin выше $115,000 к 1 сентября 2026?", "Crypto",
+            new DateTime(2026, 9, 1, 23, 59, 0, DateTimeKind.Utc), 500m,
+            @"{""type"":""crypto_price"",""coinId"":""bitcoin"",""targetPrice"":115000,""condition"":""above""}"),
+
+        ("Fed снизит ставку в 2026?", "Снизит ли ФРС процентную ставку хотя бы раз в 2026 году?", "Finance",
+            new DateTime(2026, 12, 31, 23, 59, 0, DateTimeKind.Utc), 400m, null),
+
+        ("S&P 500 выше 6000 к концу 2026?", "Закроется ли S&P 500 выше 6000 к концу 2026?", "Finance",
+            new DateTime(2026, 12, 31, 23, 59, 0, DateTimeKind.Utc), 350m, null),
+    };
+
     public SeedService(IUnitOfWork uow)
     {
         _uow = uow;
@@ -16,65 +53,77 @@ public class SeedService
 
     public async Task SeedAsync()
     {
-        var existing = await _uow.Markets.GetAllAsync();
-        if (existing.Any())
+        // 1. Удаляем старые сид-рынки с далёкими дедлайнами (на которых нет ставок)
+        await CleanOldSeedMarketsAsync();
+
+        // 2. Добавляем недостающие сид-рынки (up-sert по заголовку)
+        await EnsureSeedMarketsAsync();
+
+        // 3. Короткие тестовые рынки
+        await EnsureTestMarketsAsync();
+    }
+
+    private async Task CleanOldSeedMarketsAsync()
+    {
+        var oldTitles = new[]
         {
-            await EnsureTestMarketsAsync();
-            return;
-        }
-
-        Console.WriteLine("Seeding markets...");
-
-        var markets = new (string Title, string Desc, string Category, DateTime Date, decimal B, string? Oracle)[]
-        {
-            ("BTC > $100k by Dec 2026?", "Will Bitcoin surpass $100,000 by December 31, 2026?", "Crypto",
-                new DateTime(2026, 12, 31, 23, 59, 0, DateTimeKind.Utc), 500m,
-                @"{""type"":""crypto_price"",""coinId"":""bitcoin"",""targetPrice"":100000,""condition"":""above""}"),
-
-            ("ETH > $5k by Dec 2026?", "Will Ethereum exceed $5,000 by end of 2026?", "Crypto",
-                new DateTime(2026, 12, 31, 23, 59, 0, DateTimeKind.Utc), 300m,
-                @"{""type"":""crypto_price"",""coinId"":""ethereum"",""targetPrice"":5000,""condition"":""above""}"),
-
-            ("SOL > $250 by Q3 2026?", "Will Solana price exceed $250 by September 30, 2026?", "Crypto",
-                new DateTime(2026, 9, 30, 23, 59, 0, DateTimeKind.Utc), 200m,
-                @"{""type"":""crypto_price"",""coinId"":""solana"",""targetPrice"":250,""condition"":""above""}"),
-
-            ("Fed Rate Cut in 2026?", "Will the Fed cut interest rates at least once in 2026?", "Finance",
-                new DateTime(2026, 12, 31, 23, 59, 0, DateTimeKind.Utc), 400m, null),
-
-            ("S&P 500 > 6000 by Dec 2026?", "Will the S&P 500 close above 6000 by end of 2026?", "Finance",
-                new DateTime(2026, 12, 31, 23, 59, 0, DateTimeKind.Utc), 350m, null),
-
-            ("ADA > $3 by 2027?", "Will Cardano exceed $3 by January 2027?", "Crypto",
-                new DateTime(2027, 1, 31, 23, 59, 0, DateTimeKind.Utc), 150m,
-                @"{""type"":""crypto_price"",""coinId"":""cardano"",""targetPrice"":3,""condition"":""above""}"),
-
-            ("Global Crypto Market Cap > $5T?", "Will total crypto market cap exceed $5 trillion in 2026?", "Crypto",
-                new DateTime(2026, 12, 31, 23, 59, 0, DateTimeKind.Utc), 600m, null),
+            "BTC > $100k by Dec 2026?", "ETH > $5k by Dec 2026?", "SOL > $250 by Q3 2026?",
+            "Fed Rate Cut in 2026?", "S&P 500 > 6000 by Dec 2026?", "ADA > $3 by 2027?",
+            "Global Crypto Market Cap > $5T?",
+            "Test: BTC up this hour?", "Test: Will it rain?"
         };
-
-        foreach (var (title, desc, category, date, b, oracle) in markets)
+        var all = await _uow.Markets.GetAllAsync();
+        foreach (var market in all.Where(m => oldTitles.Contains(m.Title)))
         {
-            var market = new Market
+            try
             {
-                Title = title,
-                Description = desc,
-                Category = category,
-                ResolutionDate = date,
-                LiquidityB = b,
-                Status = MarketStatus.Open,
-                OracleConfig = oracle,
-            };
-            await _uow.Markets.AddAsync(market);
-
-            var half = b / 2m;
-            await _uow.Outcomes.AddAsync(new Outcome { MarketId = market.Id, Title = "Да", TotalStaked = half });
-            await _uow.Outcomes.AddAsync(new Outcome { MarketId = market.Id, Title = "Нет", TotalStaked = half });
+                await _uow.Markets.DeleteAsync(market);
+                Console.WriteLine($"Removed old seed market: {market.Title}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Skip old seed market {market.Title}: {ex.Message}");
+            }
         }
+    }
+
+    private async Task EnsureSeedMarketsAsync()
+    {
+        var all = await _uow.Markets.GetAllAsync();
+        var added = 0;
+
+        foreach (var data in SeedMarkets)
+        {
+            if (all.Any(m => m.Title == data.Title && m.Status == MarketStatus.Open))
+                continue;
+
+            await CreateMarketAsync(data);
+            added++;
+        }
+
+        if (added > 0)
+            Console.WriteLine($"Seeded {added} new markets");
+    }
+
+    private async Task CreateMarketAsync((string Title, string Desc, string Category, DateTime Date, decimal B, string? Oracle) data)
+    {
+        var market = new Market
+        {
+            Title = data.Title,
+            Description = data.Desc,
+            Category = data.Category,
+            ResolutionDate = data.Date,
+            LiquidityB = data.B,
+            Status = MarketStatus.Open,
+            OracleConfig = data.Oracle,
+        };
+        await _uow.Markets.AddAsync(market);
+
+        var half = data.B / 2m;
+        await _uow.Outcomes.AddAsync(new Outcome { MarketId = market.Id, Title = "Да", TotalStaked = half });
+        await _uow.Outcomes.AddAsync(new Outcome { MarketId = market.Id, Title = "Нет", TotalStaked = half });
 
         await _uow.SaveChangesAsync();
-        Console.WriteLine("Seeded 7 markets with 50/50 pools");
-        await EnsureTestMarketsAsync();
     }
 
     private async Task EnsureTestMarketsAsync()
@@ -84,14 +133,13 @@ public class SeedService
 
         var testMarkets = new (string Title, string Desc, string Category, DateTime Date, decimal B, string? Oracle)[]
         {
-            ("Test: BTC up this hour?", "Bitcoin price check (expires in 2 min)", "Crypto", now.AddMinutes(2), 100m,
+            ("BTC изменение 5% за 1 час?", "Проверка резолвинга: цена BTC через 1 час", "Crypto", now.AddMinutes(60), 100m,
                 @"{""type"":""crypto_price"",""coinId"":""bitcoin"",""targetPrice"":0,""condition"":""above""}"),
-            ("Test: Will it rain?", "Local weather (expires in 3 min)", "Finance", now.AddMinutes(3), 80m, null),
         };
 
         foreach (var (title, desc, category, date, b, oracle) in testMarkets)
         {
-            if (all.Any(m => m.Title == title && m.Status == MarketStatus.Pending))
+            if (all.Any(m => m.Title == title && m.Status == MarketStatus.Open))
                 continue;
 
             var market = new Market
@@ -109,8 +157,9 @@ public class SeedService
             var half = b / 2m;
             await _uow.Outcomes.AddAsync(new Outcome { MarketId = market.Id, Title = "Да", TotalStaked = half });
             await _uow.Outcomes.AddAsync(new Outcome { MarketId = market.Id, Title = "Нет", TotalStaked = half });
-        }
 
-        await _uow.SaveChangesAsync();
+            await _uow.SaveChangesAsync();
+            Console.WriteLine($"Added test market: {title}");
+        }
     }
 }
