@@ -4,3 +4,9 @@ cloudflared.exe
 run-local.ps1
 frontend/dist/
 node_modules/
+.env.local
+.vercel/
+.vs/
+bin/
+obj/
+*.user
