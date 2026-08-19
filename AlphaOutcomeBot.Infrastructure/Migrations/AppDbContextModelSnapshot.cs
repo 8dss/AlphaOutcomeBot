@@ -84,6 +84,9 @@ namespace AlphaOutcomeBot.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("LastResolutionAttemptAt")
                         .HasColumnType("timestamp with time zone");
 

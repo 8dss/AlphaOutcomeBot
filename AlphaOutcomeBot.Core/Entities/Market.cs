@@ -11,6 +11,7 @@ public class Market
     public MarketStatus Status { get; set; } = MarketStatus.Open;
     public DateTime ResolutionDate { get; set; }
     public Guid? WinningOutcomeId { get; set; }
+    public bool IsHidden { get; set; }
     public decimal LiquidityB { get; set; } = 100m;
     public string? OracleConfig { get; set; }
     public long? CreatorUserId { get; set; }

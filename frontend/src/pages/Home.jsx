@@ -101,7 +101,7 @@ export default function Home({ navigate, userId }) {
                             color: category === c ? 'white' : 'var(--text-secondary)',
                             cursor: 'pointer', fontSize: '13px', fontWeight: '600', whiteSpace: 'nowrap'
                         }}>
-                            {c === 'all' ? 'Все' : c}
+                            {c === 'all' ? 'Все' : c === 'Crypto' ? 'Крипто' : c === 'Sports' ? 'Спорт' : c}
                         </button>
                     ))}
                 </div>

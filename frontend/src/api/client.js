@@ -22,7 +22,11 @@ export const marketsApi = {
   getAll: (status) => client.get(status !== undefined ? `/api/markets?status=${status}` : '/api/markets'),
   getById: (id) => client.get(`/api/markets/${id}`),
   getCategories: () => client.get('/api/markets/categories'),
-  createOracle: (data) => client.post('/api/markets/oracle', data)
+  getAssets: () => client.get('/api/markets/assets'),
+  getChart: (id, period) => client.get(`/api/markets/${id}/chart?period=${period}`),
+  getPrice: (id) => client.get(`/api/markets/${id}/price`),
+  createOracle: (data) => client.post('/api/markets/oracle', data),
+  createStructured: (data) => client.post('/api/markets/structured', data)
 }
 
 export const ammApi = {

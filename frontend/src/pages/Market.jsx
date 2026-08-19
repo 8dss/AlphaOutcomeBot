@@ -10,7 +10,8 @@ export default function Market({ marketId, navigate, userId }) {
     const [market, setMarket] = useState(null)
     const [balance, setBalance] = useState(0)
     const [prices, setPrices] = useState(null)
-    const [priceHistory, setPriceHistory] = useState([])
+    const [chart, setChart] = useState(null)
+    const [chartPeriod, setChartPeriod] = useState('24h')
     const [position, setPosition] = useState(null)
     const [loading, setLoading] = useState(true)
     const [mode, setMode] = useState('buy')
@@ -32,33 +33,35 @@ export default function Market({ marketId, navigate, userId }) {
             setMarket(marketRes.data)
             setBalance(balanceRes.data.balance)
             setPrices(priceRes.data)
-            setPriceHistory(h => [...h.slice(-59), priceRes.data.yesPrice])
             const myPos = posRes.data.find(p => p.marketId === marketId)
             setPosition(myPos || null)
         } catch (e) { console.error(e) }
         finally { setLoading(false) }
     }
 
+    const loadChart = async (period) => {
+        try {
+            const res = await marketsApi.getChart(marketId, period)
+            if (res.data.points?.length) setChart(res.data)
+        } catch {}
+    }
+
     useEffect(() => {
         loadData()
+        loadChart('24h')
         intervalRef.current = setInterval(async () => {
             try {
                 const priceRes = await ammApi.getPrices(marketId)
-                setPriceHistory(h => [...h.slice(-59), priceRes.data.yesPrice])
                 setPrices(priceRes.data)
             } catch {}
         }, 5000)
         return () => clearInterval(intervalRef.current)
     }, [marketId])
 
-    useEffect(() => {
-        if (!prices) return
-        setPriceHistory(h => {
-            const last = h[h.length - 1]
-            if (last !== prices.yesPrice) return [...h.slice(-59), prices.yesPrice]
-            return h
-        })
-    }, [prices])
+    const changePeriod = (p) => {
+        setChartPeriod(p)
+        loadChart(p)
+    }
 
     if (loading) return <Loader />
     if (!market) return null
@@ -123,15 +126,32 @@ export default function Market({ marketId, navigate, userId }) {
             </div>
 
             <div style={{ padding: '16px' }}>
-                {priceHistory.length > 1 && (
-                    <div className="card" style={{ padding: '16px', marginBottom: '16px' }}>
-                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                            График цены (Yes)
+                {chart && chart.points?.length > 1 && (
+                    <div style={{ marginBottom: '16px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                График цены · {chart.symbol}
+                            </div>
+                            <div style={{ display: 'flex', gap: '4px' }}>
+                                {['1h', '4h', '24h', '7d', '30d'].map(p => (
+                                    <button key={p} onClick={() => changePeriod(p)} style={{
+                                        padding: '4px 10px', borderRadius: '8px', border: 'none', fontSize: '12px',
+                                        fontWeight: '700', cursor: 'pointer',
+                                        background: chartPeriod === p ? 'var(--primary)' : 'var(--bg-card)',
+                                        color: chartPeriod === p ? 'white' : 'var(--text-secondary)'
+                                    }}>
+                                        {p}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                        <Sparkline data={priceHistory} color={COLORS[0]} />
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                            <span>${priceHistory[0]?.toFixed(4) || ''}</span>
-                            <span>${priceHistory[priceHistory.length - 1]?.toFixed(4) || ''}</span>
+                        <div className="card" style={{ padding: '16px' }}>
+                            <PriceChart data={chart.points} targetPrice={chart.targetPrice} condition={chart.condition} currentPrice={chart.currentPrice} />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--text-muted)', marginTop: '6px' }}>
+                                <span>{fmtPrice(Math.min(...chart.points.map(p => p.price)))}</span>
+                                <span>{fmtTime(chart.points[0].time)} — {fmtTime(chart.points[chart.points.length - 1].time)}</span>
+                                <span>{fmtPrice(Math.max(...chart.points.map(p => p.price)))}</span>
+                            </div>
                         </div>
                     </div>
                 )}
@@ -260,25 +280,73 @@ export default function Market({ marketId, navigate, userId }) {
     )
 }
 
-function Sparkline({ data, color }) {
-    const w = 280, h = 60
-    const min = Math.min(...data), max = Math.max(...data), range = max - min || 1
-    const pts = data.map((p, i) => {
-        const x = (i / (data.length - 1)) * w
-        const y = h - ((p - min) / range) * (h - 8) - 4
-        return `${x.toFixed(1)},${y.toFixed(1)}`
-    }).join(' ')
+function PriceChart({ data, targetPrice, condition, currentPrice }) {
+    const w = 600, h = 180
+    const prices = data.map(p => p.price)
+    let min = Math.min(...prices)
+    let max = Math.max(...prices)
+    const pad = (max - min) * 0.08 || max * 0.01 || 1
+    min -= pad; max += pad
+    if (targetPrice != null) { min = Math.min(min, targetPrice); max = Math.max(max, targetPrice) }
+
+    const range = max - min || 1
+    const x = i => (i / (data.length - 1)) * w
+    const y = v => h - ((v - min) / range) * h
+    const pts = data.map((p, i) => `${x(i).toFixed(1)},${y(p.price).toFixed(1)}`).join(' ')
+    const last = data[data.length - 1]
+    const up = last.price >= data[0].price
+    const color = up ? '#22c55e' : '#ef4444'
+
+    const targetY = targetPrice != null ? y(targetPrice) : null
+    const targetAbove = targetY != null && targetY > 0 && targetY < h
+
     return (
-        <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: h }}>
-            <polyline fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={pts} />
-        </svg>
+        <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '4px' }}>
+                <div style={{ fontSize: '22px', fontWeight: '800', letterSpacing: '-0.5px' }}>
+                    ${last.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                </div>
+                <div style={{ fontSize: '12px', fontWeight: '700', color }}>
+                    {up ? '▲' : '▼'} {((last.price / data[0].price - 1) * 100).toFixed(2)}%
+                </div>
+            </div>
+            <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: '120px' }}>
+                <defs>
+                    <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={color} stopOpacity="0.25" />
+                        <stop offset="100%" stopColor={color} stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+                <polygon points={`0,${h} ${pts} ${w},${h}`} fill="url(#areaFill)" />
+                <polyline fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={pts} />
+                {targetAbove && (
+                    <line x1="0" y1={targetY} x2={w} y2={targetY} stroke="#7c6bff" strokeWidth="1.5" strokeDasharray="6 4" />
+                )}
+            </svg>
+            {targetAbove && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginTop: '4px' }}>
+                    <span style={{ color: '#7c6bff', fontWeight: '700' }}>
+                        Порог: ${Number(targetPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })} {condition === 'below' ? '(ниже — Да)' : '(выше — Да)'}
+                    </span>
+                    <span style={{ color: 'var(--text-muted)' }}>
+                        Сейчас: ${Number(currentPrice ?? last.price).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                    </span>
+                </div>
+            )}
+        </div>
     )
 }
 
+function fmtPrice(v) { return '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }) }
+
+function fmtTime(ms) {
+    return new Date(ms).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })
+}
+
 function CategoryBadge({ label }) {
-    const colors = { Crypto: { bg: '#f7931a22', color: '#f7931a' }, Finance: { bg: '#22c55e22', color: '#22c55e' } }
+    const colors = { Crypto: { bg: '#f7931a22', color: '#f7931a' }, Sports: { bg: '#22c55e22', color: '#22c55e' } }
     const s = colors[label] || { bg: 'var(--border)', color: 'var(--text-secondary)' }
-    return <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px', background: s.bg, color: s.color, padding: '2px 8px', borderRadius: '6px' }}>{label}</span>
+    return <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px', background: s.bg, color: s.color, padding: '2px 8px', borderRadius: '6px' }}>{label === 'Crypto' ? 'Крипто' : label === 'Sports' ? 'Спорт' : label}</span>
 }
 
 function TabBtn({ active, color, label, onClick }) {

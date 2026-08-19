@@ -5,6 +5,7 @@ import Home from './pages/Home'
 import Market from './pages/Market'
 import Portfolio from './pages/Portfolio'
 import Account from './pages/Account'
+import CreateMarket from './pages/CreateMarket'
 import { usersApi } from './api/client'
 import './index.css'
 
@@ -108,6 +109,7 @@ export default function App() {
         }}
       />
       {page === 'home' && <Home navigate={navigate} userId={userId} />}
+      {page === 'create' && <CreateMarket navigate={navigate} />}
       {page === 'market' && <Market marketId={selectedMarketId} navigate={navigate} userId={userId} />}
       {page === 'portfolio' && <Portfolio navigate={navigate} userId={userId} />}
       {page === 'account' && <Account navigate={navigate} userId={userId} userInfo={userInfo} apiOk={apiOk} />}
@@ -124,6 +126,7 @@ export default function App() {
         zIndex: 50
       }}>
         <NavBtn active={page === 'home'} onClick={() => navigate('home')} label="Рынки" />
+        <NavBtn active={page === 'create'} onClick={() => navigate('create')} label="Создать" primary />
         <NavBtn active={page === 'portfolio'} onClick={() => navigate('portfolio')} label="Портфель" />
         <NavBtn active={page === 'account'} onClick={() => navigate('account')} label="Аккаунт" />
       </nav>
@@ -151,8 +154,8 @@ function NavIcon({ type }) {
   return null
 }
 
-function NavBtn({ active, onClick, label }) {
-  const type = label === 'Рынки' ? 'markets' : label === 'Портфель' ? 'portfolio' : 'account'
+function NavBtn({ active, onClick, label, primary }) {
+  const type = label === 'Рынки' ? 'markets' : label === 'Создать' ? 'create' : label === 'Портфель' ? 'portfolio' : 'account'
   return (
     <button onClick={onClick} style={{
       flex: 1, background: 'none', border: 'none',
@@ -160,7 +163,19 @@ function NavBtn({ active, onClick, label }) {
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', gap: '2px'
     }}>
-      <NavIcon type={type} />
+      {primary ? (
+        <div style={{
+          width: '40px', height: '40px', borderRadius: '14px',
+          background: active ? 'var(--primary)' : 'var(--primary-glow)',
+          border: '1px solid var(--primary)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          marginBottom: '1px'
+        }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={active ? 'white' : 'var(--primary)'} strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
+      ) : (
+        <NavIcon type={type} />
+      )}
       <span style={{
         fontSize: '10px', fontWeight: '600',
         color: active ? 'var(--primary)' : 'var(--text-secondary)'

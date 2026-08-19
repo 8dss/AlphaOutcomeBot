@@ -27,12 +27,15 @@ public class MarketRepository : IMarketRepository
         if (status.HasValue)
             query = query.Where(m => m.Status == status.Value);
 
-        return await query.OrderByDescending(m => m.CreatedAt).ToListAsync();
+        return await query
+            .Where(m => !m.IsHidden)
+            .OrderByDescending(m => m.CreatedAt)
+            .ToListAsync();
     }
 
     public async Task<List<string>> GetCategoriesAsync()
         => await _context.Markets
-            .Where(m => m.Category != null && m.Category != "")
+            .Where(m => m.Category != null && m.Category != "" && !m.IsHidden)
             .Select(m => m.Category)
             .Distinct()
             .ToListAsync();
